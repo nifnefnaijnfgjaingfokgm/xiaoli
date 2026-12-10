@@ -1,6 +1,8 @@
 import { S, save, reset, replaceAll, grade, undo, canUndo, preview, isDue, isQueuedNew, isLearned, newToday, stats } from './store.js';
 import { createPad } from './pad.js';
 import { createPond } from './pond.js';
+import { createPrefs } from './prefs.js';
+const prefs = createPrefs({ key: 'xiaoli', site: 'xiaoli', extraKeys: [['Enter', 'Check your answer'], ['P', 'Play the word again (after the answer shows)']] });
 import { esc, colorPy, colorHz, syllables, toneOf, plain, mark, pyMatches, makeDict, segment, addWords, voiceReady, say, hasVoice, loadWriter } from './zh.js';
 
 const app = document.getElementById('app');
@@ -35,13 +37,15 @@ const loadData = () => Promise.all([
 // ---- themes ----
 const TKEY = 'xiaoli-theme';
 const THEMES = [['auto', 'Match my device', '◐', ['#fbf6ea', '#0f1726', '#c8372d', '#f06b5f']], ['xuanzhi', '宣纸 Rice paper', '📜', ['#fbf6ea', '#2a1d17', '#c8372d', '#b8860b']],
-  ['yechi', '夜池 Night pond', '🌙', ['#0f1726', '#ece6da', '#f06b5f', '#f2c14e']], ['chunjie', '春节 New Year', '🧧', ['#7d1414', '#fff3d6', '#ffd166', '#931c1a']], ['zhulin', '竹林 Bamboo grove', '🎋', ['#eef3e6', '#1f2a1c', '#2f7d46', '#a8862a']]];
+  ['yechi', '夜池 Night pond', '🌙', ['#0f1726', '#ece6da', '#f06b5f', '#f2c14e']], ['chunjie', '春节 New Year', '🧧', ['#7d1414', '#fff3d6', '#ffd166', '#931c1a']], ['zhulin', '竹林 Bamboo grove', '🎋', ['#eef3e6', '#1f2a1c', '#2f7d46', '#a8862a']],
+  ['moye', '墨夜 Ink night', '🖌️', ['#141414', '#eee8dc', '#e0b15a', '#8fb4ff']], ['qinghua', '青花 Blue and white', '🏺', ['#f4f7fb', '#14213d', '#1f4e9c', '#a9c4ea']], ['contrast', '高对比 High contrast', '◑', ['#ffffff', '#000000', '#a00000', '#0033a0']]];
+const DARK = new Set(['yechi', 'chunjie', 'moye']);
 const curTheme = () => { try { return localStorage.getItem(TKEY) || 'auto'; } catch { return 'auto'; } };
 function applyTheme(t) {
   try { localStorage.setItem(TKEY, t); } catch {}
   const r = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'yechi' : 'xuanzhi') : t;
   document.documentElement.dataset.theme = r;
-  document.documentElement.classList.toggle('dark', r === 'yechi' || r === 'chunjie');
+  document.documentElement.classList.toggle('dark', DARK.has(r));
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = cssv('--card');
 }
 const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -261,7 +265,7 @@ pages.review = ([kind, l]) => {
       <p class="tag">From <a href="#/grammar/${g.lesson.id}">${esc(g.lesson.t)}</a></p>${grades}
       <div class="row" style="justify-content:center;margin-top:.4rem">${flagButton('Sentence ' + g.zh)}</div></div></div>
       <details id="padbox"${S.padOpen ? ' open' : ''}><summary>Scratch pad: write the characters by hand</summary><div id="pad"></div></details>
-    <p class="note">Keys: Enter shows the answer, 1–4 grade it, U undoes.</p>`;
+    <p class="note">${prefs.keyHint().replace(/^Keys: \S+ shows/, 'Keys: Enter shows')}</p><p class="note swipehint">On a touch screen, swipe the card left for Again or right for Good once the answer shows.</p>`;
   }
   const e = W(key);
   if (kind2 === 'p:') {
@@ -273,7 +277,7 @@ pages.review = ([kind, l]) => {
       <p class="tag"><a href="#/w/${encodeURIComponent(e.s)}">Strokes and related words</a></p>${grades}
       <div class="row" style="justify-content:center;margin-top:.4rem">${flagButton('Word ' + e.s)}</div></div></div>
       <details id="padbox"${S.padOpen ? ' open' : ''}><summary>Scratch pad: write the characters by hand</summary><div id="pad"></div></details>
-    <p class="note">Keys: Enter shows the answer, 1–4 grade it, U undoes.</p>`;
+    <p class="note">${prefs.keyHint().replace(/^Keys: \S+ shows/, 'Keys: Enter shows')}</p><p class="note swipehint">On a touch screen, swipe the card left for Again or right for Good once the answer shows.</p>`;
   }
   return head + `<div class="card"><div class="front"><div class="big" lang="zh-CN">${esc(hz(e.s))}</div></div>
     <form id="pyf" class="row"><input type="text" id="pyin" placeholder="Type the pinyin (optional): ni3 hao3 or nǐ hǎo" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="pri" id="reveal">Show answer</button>${undoBtn}</form>
@@ -281,7 +285,7 @@ pages.review = ([kind, l]) => {
       <p class="tag"><a href="#/w/${encodeURIComponent(e.s)}">Strokes and related words</a></p>${grades}
       <div class="row" style="justify-content:center;margin-top:.4rem">${flagButton('Word ' + e.s)}</div></div></div>
     <details id="padbox"${S.padOpen ? ' open' : ''}><summary>Scratch pad: write the characters by hand</summary><div id="pad"></div></details>
-    <p class="note">Keys: Enter shows the answer, 1–4 grade it, U undoes.</p>`;
+    <p class="note">${prefs.keyHint().replace(/^Keys: \S+ shows/, 'Keys: Enter shows')}</p><p class="note swipehint">On a touch screen, swipe the card left for Again or right for Good once the answer shows.</p>`;
 };
 pages.review.after = () => {
   const doUndo = () => {
@@ -291,7 +295,7 @@ pages.review.after = () => {
   };
   const u = $('#undo'); if (u) u.onclick = doUndo;
   const k = session?.queue[0];
-  if (!k) { keyHandler = ev => { if (ev.key === 'u' && canUndo()) doUndo(); }; return; }
+  if (!k) { keyHandler = ev => { if (prefs.is(ev, 'undo') && canUndo()) doUndo(); }; return; }
   const kind = k.slice(0, 2), key = k.slice(2);
   $('#pyin').focus();
   const pb = $('#padbox');
@@ -315,10 +319,14 @@ pages.review.after = () => {
   $('#pyf').onsubmit = ev => { ev.preventDefault(); reveal(); };
   const doGrade = g => { grade(k, g); session.queue.shift(); session.done++; requeue(); updateDue(); show(); };
   app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => doGrade(Number(b.dataset.g)));
+  prefs.swipe(app.querySelector('.card'), () => !$('#ans').hidden, doGrade);
   keyHandler = ev => {
-    if (ev.target.tagName === 'INPUT') return;
-    if (ev.key === 'u' && canUndo()) return doUndo();
-    if (!$('#ans').hidden && /^[1-4]$/.test(ev.key)) doGrade(Number(ev.key));
+    if (ev.target.tagName === 'INPUT' && !ev.target.disabled) return;
+    if (/TEXTAREA|SELECT/.test(ev.target.tagName)) return;
+    if (prefs.is(ev, 'undo') && canUndo()) return doUndo();
+    if ($('#ans').hidden) { if (prefs.is(ev, 'reveal')) { ev.preventDefault(); reveal(); } return; }
+    if (ev.key === 'p' || ev.key === 'P') return say(kind === 'g:' ? G.get(key).zh : key);
+    const g = prefs.gradeOf(ev); if (g) doGrade(g);
   };
 };
 
@@ -550,6 +558,7 @@ pages.about = () => {
   <div class="ranks">${RANKS.map((x, i) => `<span class="${i === r ? 'on' : ''}"><span lang="zh-CN">${x[1]}</span> ${x[2]} · ${x[0]}</span>`).join('')}</div>
   <h2>Theme</h2>
   <div class="themes">${THEMES.map(([k, name, ic, sw]) => `<button data-theme-pick="${k}" class="${curTheme() === k ? 'pri' : ''}">${ic} <span lang="zh-CN">${name}</span><span class="sw">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</span></button>`).join('')}</div>
+  <h2>Customize</h2>${prefs.panel()}
   <h2>Settings</h2>
   <div class="card settings">
   <label>New words come from <select id="lvsel">${LEVELS.map(l => `<option value="${l}"${l === S.level ? ' selected' : ''}>${lvName(l)}</option>`).join('')}</select> and below (<a href="#/placement">placement test</a>)</label>
@@ -579,6 +588,7 @@ pages.about = () => {
   <li>Texts, grammar lessons and example sentences were written for this site.</li></ul>`;
 };
 pages.about.after = () => {
+  prefs.bindPanel(show, TKEY);
   app.querySelectorAll('[data-theme-pick]').forEach(b => b.onclick = () => { applyTheme(b.dataset.themePick); app.querySelectorAll('[data-theme-pick]').forEach(x => x.classList.toggle('pri', x === b)); });
   $('#lvsel').onchange = e => { S.level = Number(e.target.value); save(); };
   $('#npd').onchange = e => { S.newPerDay = Math.max(0, Math.min(100, Number(e.target.value) || 0)); save(); };
@@ -970,10 +980,7 @@ async function show() {
   keyHandler = null;
   const page = pages[name] || notFound;
   app.innerHTML = await page(args);
-  document.querySelectorAll('.top nav a').forEach(a => {
-    const h = a.getAttribute('href').replace(/^#\/?/, '').split('/')[0];
-    a.classList.toggle('on', h === name || (h === 'hsk' && name === 'w'));
-  });
+  prefs.markNav(a => { const h = a.getAttribute('href').replace(/^#\/?/, '').split('/')[0]; return h === name || (h === 'hsk' && name === 'w'); });
   const titles = { '': '', hsk: 'Words', w: args[0] ? decodeURIComponent(args[0]) : '', review: 'Review', tones: 'Tones', read: args[0] ? texts.find(t => t.id === args[0])?.title : 'Read',
     grammar: args[0] ? grammar.find(g => g.id === args[0])?.t : 'Grammar', play: 'Play', write: 'Writing practice', placement: 'Placement test', stats: 'Stats', about: 'About' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Xiaoli 小鲤';

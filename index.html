@@ -10,9 +10,10 @@
 <meta name="theme-color" content="#c8372d">
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
-<script>(function(){var t='auto';try{t=localStorage.getItem('xiaoli-theme')||'auto'}catch(e){}var r=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'yechi':'xuanzhi'):t;document.documentElement.dataset.theme=r;if(r==='yechi'||r==='chunjie')document.documentElement.classList.add('dark')})()</script>
+<script>(function(){var d=document.documentElement,t='auto',p={};try{t=localStorage.getItem('xiaoli-theme')||'auto';p=JSON.parse(localStorage.getItem('xiaoli-prefs'))||{}}catch(e){}var r=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'yechi':'xuanzhi'):t;d.dataset.theme=r;if(/^(yechi|chunjie|moye)$/.test(r))d.classList.add('dark');if(p.size&&p.size!==100)d.style.fontSize=(p.size*.17)+'px';if(p.accent)d.style.setProperty('--acc',p.accent);if(p.density)d.dataset.density=p.density;if(p.header)d.dataset.header=p.header;if(p.motion==='reduce'||(p.motion!=='full'&&matchMedia('(prefers-reduced-motion: reduce)').matches))d.classList.add('still')})()</script>
 </head>
 <body>
+<button class="skip" type="button" onclick="document.getElementById('app').focus()">Skip to content</button>
 <header class="top">
   <a class="brand" href="#/"><img src="icon.svg" alt="" width="30" height="30"><span>Xiaoli <span lang="zh-CN">小鲤</span></span></a>
   <nav>
