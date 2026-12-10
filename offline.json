@@ -1,5 +1,6 @@
 [
 "./",
+"data/fun.json",
 "data/grammar.json",
 "data/texts.json",
 "data/words.json",
@@ -7,6 +8,7 @@
 "index.html",
 "js/app.js",
 "js/pad.js",
+"js/pond.js",
 "js/store.js",
 "js/zh.js",
 "manifest.webmanifest",

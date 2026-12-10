@@ -11,7 +11,7 @@ export function createPad(host, { height = 260 } = {}) {
     if (keep) ctx.putImageData(keep, 0, 0);
   };
   requestAnimationFrame(fit);
-  const ink = () => matchMedia('(prefers-color-scheme: dark)').matches ? '#f2efe6' : '#1d2a24';
+  const ink = () => document.documentElement.classList.contains('dark') ? '#f2efe6' : '#1d2a24';
   const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); last = at(e); });
   cv.addEventListener('pointermove', e => {

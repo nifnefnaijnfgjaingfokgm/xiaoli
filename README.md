@@ -41,3 +41,8 @@ python -I -X utf8 tools/build_words.py path/to/complete.min.json data/words.json
 - Traditional-character display, placement test, stats page, progress import.
 - Play: daily challenge (seeded by date), Word Rush, Word Match, badges; writing practice from memory with Hanzi Writer; a scratch pad (`js/pad.js`) on review cards.
 - Offline: `sw.js` (also keeps stroke data once opened), `manifest.webmanifest`, `offline.json` (regenerate with `python tools/offline.py`).
+
+## Features added (v3)
+
+- **Fish games:** Koi Pond (feed the koi carrying the right word), Tone Fishing (hook the fish wearing the right tones), Dragon Gate Leap (climb ten ledges of a waterfall). The pond is drawn on a canvas by `js/pond.js`.
+- **Look and feel:** four themes (宣纸 Rice paper, 夜池 Night pond, 春节 New Year, 竹林 Bamboo grove), the 小鲤 carp mascot with lines in Chinese, pinyin and English, swimming koi on the home page, a saying of the day (26 idioms with original explanations, in `data/fun.json`), and badges as red seal stamps.

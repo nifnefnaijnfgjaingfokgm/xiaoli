@@ -1,5 +1,6 @@
 import { S, save, reset, replaceAll, grade, undo, canUndo, preview, isDue, isQueuedNew, isLearned, newToday, stats } from './store.js';
 import { createPad } from './pad.js';
+import { createPond } from './pond.js';
 import { esc, colorPy, colorHz, syllables, toneOf, plain, mark, pyMatches, makeDict, segment, addWords, voiceReady, say, hasVoice, loadWriter } from './zh.js';
 
 const app = document.getElementById('app');
@@ -14,13 +15,14 @@ const learnedCount = () => Object.entries(S.cards).filter(([k, c]) => k.startsWi
 const rankOf = n => { let r = 0; RANKS.forEach((x, i) => { if (n >= x[0]) r = i; }); return r; };
 
 // ---- data ----
-let rows, dict, texts, grammar, G, charT;
+let rows, dict, texts, grammar, G, charT, fun;
 const loadData = () => Promise.all([
   fetch('data/words.json').then(r => r.json()),
   fetch('data/texts.json').then(r => r.json()),
-  fetch('data/grammar.json').then(r => r.json())
-]).then(([w, t, g]) => {
-  rows = w; dict = makeDict(w); texts = t; grammar = g;
+  fetch('data/grammar.json').then(r => r.json()),
+  fetch('data/fun.json').then(r => r.json())
+]).then(([w, t, g, f]) => {
+  fun = f; rows = w; dict = makeDict(w); texts = t; grammar = g;
   // Grammar example sentences, by their Chinese text, for review cards.
   G = new Map(); for (const l of g) for (const [zh, en] of l.ex) G.set(zh, { zh, en, lesson: l });
   // Character-by-character traditional forms, for text that isn't a whole dictionary word.
@@ -30,6 +32,59 @@ const loadData = () => Promise.all([
   charT = new Map();
   for (const [c, m] of counts) { const best = [...m].sort((x, y) => y[1] - x[1])[0][0]; if (best !== c) charT.set(c, best); }
 });
+// ---- themes ----
+const TKEY = 'xiaoli-theme';
+const THEMES = [['auto', 'Match my device', '◐', ['#fbf6ea', '#0f1726', '#c8372d', '#f06b5f']], ['xuanzhi', '宣纸 Rice paper', '📜', ['#fbf6ea', '#2a1d17', '#c8372d', '#b8860b']],
+  ['yechi', '夜池 Night pond', '🌙', ['#0f1726', '#ece6da', '#f06b5f', '#f2c14e']], ['chunjie', '春节 New Year', '🧧', ['#7d1414', '#fff3d6', '#ffd166', '#931c1a']], ['zhulin', '竹林 Bamboo grove', '🎋', ['#eef3e6', '#1f2a1c', '#2f7d46', '#a8862a']]];
+const curTheme = () => { try { return localStorage.getItem(TKEY) || 'auto'; } catch { return 'auto'; } };
+function applyTheme(t) {
+  try { localStorage.setItem(TKEY, t); } catch {}
+  const r = t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'yechi' : 'xuanzhi') : t;
+  document.documentElement.dataset.theme = r;
+  document.documentElement.classList.toggle('dark', r === 'yechi' || r === 'chunjie');
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = cssv('--card');
+}
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (curTheme() === 'auto') applyTheme('auto'); });
+document.getElementById('themebtn')?.addEventListener('click', () => {
+  const i = THEMES.findIndex(t => t[0] === curTheme()), n = THEMES[(i + 1) % THEMES.length];
+  applyTheme(n[0]); toast(`${n[2]} ${n[1]}`);
+});
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800);
+}
+// Hanzi Writer colors that follow the theme.
+const brush = () => ({ strokeColor: cssv('--ink'), outlineColor: cssv('--line'), radicalColor: cssv('--acc'), drawingColor: cssv('--acc'), highlightColor: cssv('--gold') });
+
+// ---- 小鲤, the carp ----
+function koiSvg(color = '#e8552d', spots = '#fff') {
+  return `<svg viewBox="0 0 64 28" aria-hidden="true"><path d="M4 14c8-9 26-11 38-6l8-7 2 11c0 1 0 3 0 4l-2 11-8-7C30 25 12 23 4 14z" fill="${color}"/><path d="M42 8c3 2 4 4 4 6s-1 4-4 6" fill="none" stroke="#0002" stroke-width="1.4"/><circle cx="12" cy="12" r="1.8" fill="#111"/><path d="M18 9c3 0 5 2 5 4M26 17c3-1 5-1 7 1" stroke="${spots}" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9"/><path d="M5 15c-2 2-3 4-3 6M6 16c0 2 1 4 2 5" stroke="${color}" stroke-width="1" fill="none"/></svg>`;
+}
+// moods: happy, wow, sad
+function li(mood = 'happy', size = 72) {
+  const mouth = mood === 'sad' ? '<path d="M20 47q5-4 10 0" stroke="#5a1a0f" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
+    : mood === 'wow' ? '<ellipse cx="24" cy="46" rx="4" ry="5" fill="#5a1a0f"/>' : '<path d="M18 44q6 6 12 0" stroke="#5a1a0f" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+  return `<svg class="li li-${mood}" width="${size}" height="${size}" viewBox="0 0 80 80" aria-hidden="true"><g class="li-body">
+    <path d="M58 40l18-16-3 16 3 16z" fill="#f2a33a"/>
+    <path d="M8 40C8 22 24 12 40 14c12 2 20 12 20 26S52 66 40 66C24 68 8 58 8 40z" fill="#e8552d"/>
+    <path d="M34 16c4 6 4 14 0 20M44 18c3 6 3 12 0 18" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".85"/>
+    <path d="M30 60q8 10 18 2" fill="#f2a33a"/><path d="M34 22q8-12 16-6" fill="#f2a33a"/>
+    <circle cx="22" cy="34" r="7" fill="#fff"/><circle cx="23" cy="35" r="3.6" fill="#1b1b1b"/><circle cx="24.4" cy="33.4" r="1.2" fill="#fff"/>
+    <ellipse cx="14" cy="44" rx="3.6" ry="2.2" fill="#ff9e8a" opacity=".8"/>
+    ${mouth}
+    <path d="M10 46c-4 1-7 4-8 7M11 49c-2 3-2 6-1 9" stroke="#e8552d" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  </g></svg>`;
+}
+const cheer = c => `<span class="zh" lang="zh-CN">${c[0]}</span><br><span class="py">${c[1]}</span> <span class="en">${esc(c[2])}</span>`;
+const liSays = (c, mood = 'happy', size = 64) => `<div class="lisays">${li(mood, size)}<p class="bubble">${Array.isArray(c) ? cheer(c) : c}</p></div>`;
+const randCheer = () => fun.cheers[Math.floor(Math.random() * fun.cheers.length)];
+const dayPick = (list, salt = '') => { let h = 0; for (const c of salt + new Date().toLocaleDateString('en-CA')) h = Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0; return list[h % list.length]; };
+const koiPond = () => `<div class="koipond" aria-hidden="true">${[[12, 18], [70, 52], [44, 10]].map(([x, y]) => `<span class="lily" style="left:${x}%;top:${y}%"></span>`).join('')}
+  ${[[14, 18, 0, '#e8552d', '#fff'], [46, 24, -9, '#fff3e0', '#e8552d'], [30, 30, -17, '#f2a33a', '#1b1b1b']].map(([top, dur, delay, c, sp]) => `<span class="koi" style="top:${top}px;animation-duration:${dur}s;animation-delay:${delay}s">${koiSvg(c, sp)}</span>`).join('')}
+  <span class="ripple" style="left:30%;top:50%"></span><span class="ripple" style="left:80%;top:30%;animation-delay:2s"></span></div>`;
+
 // Shown form: simplified, or traditional when that setting is on.
 const hz = w => !S.trad ? w : ([...w].length > 1 && W(w)?.t) || [...w].map(c => charT.get(c) || c).join('');
 // Speech recognition, where the browser has it (Chrome, Edge, Safari).
@@ -89,6 +144,11 @@ pages[''] = () => {
     <a class="btn" href="#/play">Play</a><a class="btn" href="#/write">Write</a><a class="btn" href="#/grammar">Grammar</a><a class="btn" href="#/read">Read</a></div>
     ${S.daily?.[new Date().toLocaleDateString('en-CA')] ? '' : '<p class="note">📅 <a href="#/play/daily">Today\'s daily challenge</a> is ready: five questions, about three minutes.</p>'}
     ${!Object.keys(S.cards).length && !S.placed ? '<p class="note">Not a beginner? <a href="#/placement">Take the 3-minute placement test</a> to start at the right level.</p>' : ''}</div></section>
+    ${koiPond()}
+    <div class="home-row">
+      <div class="card saying"><span class="scroll l"></span><span class="scroll r"></span><span class="tag">Saying of the day</span>${(([zh, py, lit, mean]) => `<div class="big" lang="zh-CN">${hz(zh)}</div><div class="py">${py}</div><div class="lit">${esc(lit)}</div><p>${esc(mean)}</p>`)(dayPick(fun.sayings, 'say'))}</div>
+      <div class="card">${liSays(randCheer(), 'happy', 64)}<p><a href="#/play/pond">🪷 Feed the koi</a> · <a href="#/play/fishing">🎣 Go tone fishing</a> · <a href="#/play/leap">🌊 Leap the Dragon Gate</a></p></div>
+    </div>
     <form id="sf" class="row"><input type="search" id="sq" placeholder="Search: 你好, nihao, ni3hao3 or hello" autocomplete="off" style="flex:1"><button>Search</button></form>
     <div id="sres"></div>
     <h2>Word lists (HSK 3.0)</h2><div class="grid">${tiles}</div>
@@ -139,10 +199,9 @@ pages.w.after = async ([w]) => {
   if (add) add.onclick = () => { S.cards[id(e.s)] = newCard(); save(); updateDue(); show(); };
   let HW;
   try { HW = await loadWriter(); } catch { $('#hzmsg').textContent = 'The stroke-order tool failed to load.'; return; }
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
   const writers = [...hz(e.s)].map((c, i) => HW.create('hz' + i, c, {
     width: 150, height: 150, padding: 8, showOutline: true, strokeAnimationSpeed: 1.2, delayBetweenStrokes: 220,
-    strokeColor: dark ? '#ece6da' : '#2a1d17', outlineColor: dark ? '#2a3652' : '#e8dcc4', radicalColor: '#c8372d',
+    ...brush(),
     onLoadCharDataError: () => { $('#hzmsg').textContent = `No stroke data for ${c}, or you're offline.`; }
   }));
   app.querySelectorAll('[data-anim]').forEach(b => b.onclick = () => writers[b.dataset.anim].animateCharacter());
@@ -184,7 +243,7 @@ pages.review = ([kind, l]) => {
   if (!k) {
     const nextDue = Object.values(S.cards).filter(c => c.reps).map(x => x.due).filter(d => d > Date.now()).sort((a, b) => a - b)[0];
     const left = Math.max(0, S.newPerDay - newToday());
-    return `<h1>All done</h1><div class="card"><p>Nothing left to review${l ? ' in ' + lvName(l) : ''} right now.${session.done ? ` You answered ${session.done} this session.` : ''}${left ? '' : ' You have had today\'s new cards; raise the daily number in About if you want more.'}</p>
+    return `<h1>All done</h1>${liSays(['太好了！', 'tài hǎo le!', 'All caught up. See you tomorrow!'], 'wow', 64)}<div class="card"><p>Nothing left to review${l ? ' in ' + lvName(l) : ''} right now.${session.done ? ` You answered ${session.done} this session.` : ''}${left ? '' : ' You have had today\'s new cards; raise the daily number in About if you want more.'}</p>
       ${nextDue ? `<p class="muted">Next review: ${new Date(nextDue).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</p>` : ''}
       <div class="row"><a class="btn pri" href="#/read">Read a text</a><a class="btn" href="#/grammar">Grammar</a><a class="btn" href="#/stats">Stats</a>${canUndo() ? '<button id="undo">Undo last answer</button>' : ''}</div></div>`;
   }
@@ -489,6 +548,8 @@ pages.about = () => {
   return `<h1>About Xiaoli <span lang="zh-CN">小鲤</span></h1>
   <p>In the legend, a carp that leaps the Dragon Gate waterfall becomes a dragon (<span lang="zh-CN">鲤鱼跃龙门</span>). You start as a fry and climb rank by rank as you learn words.</p>
   <div class="ranks">${RANKS.map((x, i) => `<span class="${i === r ? 'on' : ''}"><span lang="zh-CN">${x[1]}</span> ${x[2]} · ${x[0]}</span>`).join('')}</div>
+  <h2>Theme</h2>
+  <div class="themes">${THEMES.map(([k, name, ic, sw]) => `<button data-theme-pick="${k}" class="${curTheme() === k ? 'pri' : ''}">${ic} <span lang="zh-CN">${name}</span><span class="sw">${sw.map(c => `<i style="background:${c}"></i>`).join('')}</span></button>`).join('')}</div>
   <h2>Settings</h2>
   <div class="card settings">
   <label>New words come from <select id="lvsel">${LEVELS.map(l => `<option value="${l}"${l === S.level ? ' selected' : ''}>${lvName(l)}</option>`).join('')}</select> and below (<a href="#/placement">placement test</a>)</label>
@@ -518,6 +579,7 @@ pages.about = () => {
   <li>Texts, grammar lessons and example sentences were written for this site.</li></ul>`;
 };
 pages.about.after = () => {
+  app.querySelectorAll('[data-theme-pick]').forEach(b => b.onclick = () => { applyTheme(b.dataset.themePick); app.querySelectorAll('[data-theme-pick]').forEach(x => x.classList.toggle('pri', x === b)); });
   $('#lvsel').onchange = e => { S.level = Number(e.target.value); save(); };
   $('#npd').onchange = e => { S.newPerDay = Math.max(0, Math.min(100, Number(e.target.value) || 0)); save(); };
   $('#maxivl').onchange = e => { S.maxIvl = Math.max(7, Math.min(3650, Number(e.target.value) || 365)); save(); };
@@ -579,9 +641,9 @@ pages.write = () => {
 };
 pages.write.after = async () => {
   let HW; try { HW = await loadWriter(); } catch { $('#wfb').innerHTML = '<p class="err">The stroke-order tool failed to load.</p>'; return; }
-  const dark = matchMedia('(prefers-color-scheme: dark)').matches, c = hz(writeQ.c);
+  const c = hz(writeQ.c);
   const wr = HW.create('wbox', c, { width: 220, height: 220, padding: 10, showOutline: false, showCharacter: false, showHintAfterMisses: 3,
-    strokeColor: dark ? '#ece6da' : '#2a1d17', outlineColor: dark ? '#2a3652' : '#e8dcc4', drawingColor: dark ? '#f2c14e' : '#c8372d',
+    ...brush(),
     onLoadCharDataError: () => { $('#wfb').innerHTML = `<p class="no">No stroke data for ${esc(c)}, or you're offline.</p><button class="pri" id="wnext">Next</button>`; $('#wnext').onclick = () => { writeQ.done = true; show(); }; } });
   const finish = (clean, msg) => {
     if (writeQ.done) return;
@@ -626,35 +688,157 @@ function bindMcq(q, done) {
 }
 function dailyStreak() { const has = d => S.daily?.[d]; let n = 0, i = has(todayKey()) ? 0 : 1; while (has(new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA'))) { n++; i++; } return n; }
 const BADGES = [
-  ['🐟', 'First splash', 'Answer your first review', () => S.hist.length >= 1],
-  ['💯', 'Hundred reviews', 'Answer 100 reviews', () => S.hist.length >= 100],
-  ['🔥', 'Week of practice', 'Review 7 days in a row', () => stats().streak >= 7],
-  ['📖', 'Reader', 'Read 5 texts', () => Object.keys(S.read).length >= 5],
-  ['📚', 'Bookshelf', 'Read every text', () => Object.keys(S.read).length >= texts.length],
-  ['🏮', 'HSK 1 done', 'Learn every HSK 1 word', () => rows.filter(r => r[4] === 1).every(r => isLearned(S.cards[id(r[0])]))],
-  ['🐉', 'Dragon Gate', 'Learn 2,500 words', () => learnedCount() >= 2500],
-  ['🖌️', 'Brush hand', 'Write 20 characters with at most one miss', () => Object.values(S.writes || {}).reduce((s, r) => s + r.clean, 0) >= 20],
-  ['🧱', 'Grammar builder', 'Add 10 grammar lessons to your reviews', () => grammar.filter(g => g.ex.some(([zh]) => S.cards['g:' + zh])).length >= 10],
-  ['⚡', 'Quick eyes', 'Score 20 in Word Rush', () => (S.best?.rush || 0) >= 20],
-  ['🧩', 'Matchmaker', 'Finish Word Match in under 30 s', () => S.best?.match && S.best.match < 30],
-  ['📅', 'Daily habit', 'Finish 3 daily challenges', () => Object.keys(S.daily || {}).length >= 3],
-  ['🏆', 'Perfect day', 'Get 5 / 5 on a daily challenge', () => Object.values(S.daily || {}).some(d => d.score === 5)],
+  ['初', 'First splash', 'Answer your first review', () => S.hist.length >= 1],
+  ['百', 'Hundred reviews', 'Answer 100 reviews', () => S.hist.length >= 100],
+  ['恒', 'Week of practice', 'Review 7 days in a row', () => stats().streak >= 7],
+  ['读', 'Reader', 'Read 5 texts', () => Object.keys(S.read).length >= 5],
+  ['书', 'Bookshelf', 'Read every text', () => Object.keys(S.read).length >= texts.length],
+  ['一', 'HSK 1 done', 'Learn every HSK 1 word', () => rows.filter(r => r[4] === 1).every(r => isLearned(S.cards[id(r[0])]))],
+  ['龙', 'Dragon Gate', 'Learn 2,500 words', () => learnedCount() >= 2500],
+  ['笔', 'Brush hand', 'Write 20 characters with at most one miss', () => Object.values(S.writes || {}).reduce((s, r) => s + r.clean, 0) >= 20],
+  ['法', 'Grammar builder', 'Add 10 grammar lessons to your reviews', () => grammar.filter(g => g.ex.some(([zh]) => S.cards['g:' + zh])).length >= 10],
+  ['快', 'Quick eyes', 'Score 20 in Word Rush', () => (S.best?.rush || 0) >= 20],
+  ['配', 'Matchmaker', 'Finish Word Match in under 30 s', () => S.best?.match && S.best.match < 30],
+  ['日', 'Daily habit', 'Finish 3 daily challenges', () => Object.keys(S.daily || {}).length >= 3],
+  ['满', 'Perfect day', 'Get 5 / 5 on a daily challenge', () => Object.values(S.daily || {}).some(d => d.score === 5)],
+  ['喂', 'Koi feeder', 'Feed 20 koi in one game of Koi Pond', () => (S.best?.pond || 0) >= 20],
+  ['钓', 'Angler', 'Catch 15 fish in one game of Tone Fishing', () => (S.best?.fishing || 0) >= 15],
+  ['跃', 'Leaper', 'Reach the Dragon Gate in 14 answers or fewer', () => S.best?.leap && S.best.leap <= 14],
 ];
 pages.play = ([game]) => {
   if (game === 'daily') return dailyPage();
   if (game === 'rush') return rushPage();
   if (game === 'match') return matchPage();
+  if (game === 'pond') return pondPage();
+  if (game === 'fishing') return fishingPage();
+  if (game === 'leap') return leapPage();
   const d = S.daily?.[todayKey()], st = dailyStreak();
   return `<h1>Play</h1><div class="grid">
     <a class="tile" href="#/play/daily"><b>📅 Daily challenge</b><small>Five questions, the same for everyone today: meanings, tones, writing and grammar.${d ? ` Done today: ${d.score} / 5.` : ''} Streak: ${st} day${st === 1 ? '' : 's'}.</small></a>
+    <a class="tile fishy" href="#/play/pond"><b>🪷 Koi Pond</b><small>Feed the koi carrying the right word. Best: ${S.best?.pond || 0}.</small></a>
+    <a class="tile fishy" href="#/play/fishing"><b>🎣 Tone Fishing</b><small>Hear a word, hook the fish wearing its tones. Best: ${S.best?.fishing || 0}.</small></a>
+    <a class="tile fishy" href="#/play/leap"><b>🌊 Dragon Gate Leap</b><small>Leap ten ledges up the waterfall and become a dragon. Best: ${S.best?.leap ? S.best.leap + ' answers' : '–'}.</small></a>
     <a class="tile" href="#/play/rush"><b>⚡ Word Rush</b><small>60 seconds of characters → meanings. Best: ${S.best?.rush || 0}.</small></a>
     <a class="tile" href="#/play/match"><b>🧩 Word Match</b><small>Pair six words with their meanings against the clock. Best: ${S.best?.match ? S.best.match + ' s' : '–'}.</small></a>
     <a class="tile" href="#/write"><b>🖌️ Writing practice</b><small>Write characters from memory, stroke by stroke.</small></a>
     <a class="tile" href="#/tones"><b>🎵 Tone drill</b><small>Pick the right tones for a word.</small></a>
   </div>
-  <h2>Badges</h2><div class="badges">${BADGES.map(([i, t, how, test]) => { let on = false; try { on = !!test(); } catch {} return `<div class="badge${on ? ' on' : ''}"><b>${i}</b>${esc(t)}<br><small class="muted">${esc(how)}</small></div>`; }).join('')}</div>`;
+  <h2>Seals</h2><p class="muted">Each badge is a red seal, stamped when you earn it. ${BADGES.filter(b => { try { return b[3](); } catch { return false; } }).length} of ${BADGES.length} stamped.</p>
+  <div class="seals">${BADGES.map(([c, t, how, test]) => { let on = false; try { on = !!test(); } catch {} return `<div class="seal${on ? ' on' : ''}" title="${esc(how)}"><span class="stamp" lang="zh-CN">${c}</span><b>${esc(t)}</b><small>${esc(how)}</small></div>`; }).join('')}</div>`;
 };
-pages.play.after = ([game]) => (game === 'daily' ? dailyAfter : game === 'rush' ? rushAfter : game === 'match' ? matchAfter : () => {})();
+pages.play.after = ([game]) => ({ daily: dailyAfter, rush: rushAfter, match: matchAfter, pond: pondAfter, fishing: fishingAfter, leap: leapAfter }[game] || (() => {}))();
+
+// ---- fish games ----
+const hearts = n => '🐟'.repeat(Math.max(0, n)) + '<span class="gone">🐟</span>'.repeat(Math.max(0, 3 - n));
+function koiRound(pool, n = 5) {
+  const pick = shuffle(pool), right = pick[0], out = [right], seen = new Set([shortMeaning(right.m), right.s]);
+  for (const e of pick.slice(1)) { const m = shortMeaning(e.m); if (seen.has(m) || seen.has(e.s)) continue; seen.add(m); seen.add(e.s); out.push(e); if (out.length === n) break; }
+  return { right, fish: shuffle(out) };
+}
+function endGame(key, score, higherIsBetter = true) {
+  S.best ||= {};
+  const old = S.best[key], better = old == null || (higherIsBetter ? score > old : score < old);
+  if (better && (score > 0 || !higherIsBetter)) { S.best[key] = score; save(); }
+  return better && (score > 0 || !higherIsBetter);
+}
+const gameStart = (title, intro, mood, id, last) => `<h1>${title}</h1>${liSays(intro, mood, 68)}
+  <div class="card">${last ? `<p>${last}</p>` : ''}<button class="pri" id="${id}">${last ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play">All games</a></div>`;
+
+// Koi Pond: read the meaning, feed the koi carrying that word.
+let pond = null;
+function pondPage() {
+  if (!pond || pond.over) return gameStart('🪷 Koi Pond', ['喂鱼吧！', 'wèi yú ba!', "Let's feed the fish! Tap the koi carrying the word that means what you see."], 'happy', 'kgo',
+    pond?.over ? `You fed <b>${pond.score}</b> koi.${pond.best ? ' New best!' : ` Best: ${S.best?.pond || 0}.`}` : '');
+  return `<h1>🪷 Koi Pond</h1><div class="gamebar"><span>Fed: <b id="kscore">${pond.score}</b></span><span class="lives" id="klives" aria-label="${pond.lives} lives left">${hearts(pond.lives)}</span></div>
+    <p class="pondq">Feed the koi that means: <b id="kq"></b></p><canvas id="pond" class="pondcv" aria-label="Koi pond: tap a fish"></canvas><p id="kfb" class="muted" aria-live="polite">&nbsp;</p>`;
+}
+function pondAfter() {
+  const go = $('#kgo');
+  if (go) { go.onclick = () => { pond = { score: 0, lives: 3, pool: gamePool() }; show(); }; return; }
+  let busy = false;
+  const P = createPond($('#pond'), { onTap: f => {
+    if (busy) return;
+    if (f.e === pond.q.right) {
+      busy = true; P.feed(f); pond.score++; $('#kscore').textContent = pond.score;
+      $('#kfb').innerHTML = `✓ <span lang="zh-CN">${esc(hz(f.e.s))}</span> ${esc(f.e.py)}: ${esc(shortMeaning(f.e.m))}`;
+      setTimeout(() => { if ($('#pond')) round(); }, 900);
+    } else {
+      P.scare(f); pond.lives--; $('#klives').innerHTML = hearts(pond.lives);
+      $('#kfb').innerHTML = `✗ <span lang="zh-CN">${esc(hz(f.e.s))}</span> means “${esc(shortMeaning(f.e.m))}”. Swim on!`;
+      if (pond.lives <= 0) { busy = true; pond.over = true; pond.best = endGame('pond', pond.score); setTimeout(() => { if ($('#pond')) show(); }, 1300); }
+    }
+  } });
+  function round() {
+    busy = false; pond.q = koiRound(pond.pool);
+    $('#kq').textContent = shortMeaning(pond.q.right.m);
+    P.setFish(pond.q.fish.map(e => ({ e, label: hz(e.s), font: [...e.s].length > 2 ? 18 : 22 })));
+  }
+  requestAnimationFrame(round);
+}
+
+// Tone Fishing: hear the word, hook the fish wearing the right tones.
+let fishing = null;
+function fishingPage() {
+  if (!fishing || fishing.over) return gameStart('🎣 Tone Fishing', ['钓鱼去！', 'diào yú qù!', "Let's go fishing! Each fish wears a pinyin spelling. Hook the one with the right tones."], 'wow', 'fgo',
+    fishing?.over ? `You caught <b>${fishing.score}</b> fish.${fishing.best ? ' New best!' : ` Best: ${S.best?.fishing || 0}.`}` : '');
+  return `<h1>🎣 Tone Fishing</h1><div class="gamebar"><span>Caught: <b id="fscore">${fishing.score}</b></span><span class="lives" id="flives">${hearts(fishing.lives)}</span></div>
+    <div class="pondq"><span class="big" lang="zh-CN" id="fw"></span> <span id="fsay"></span> <small class="muted" id="fm"></small></div>
+    <canvas id="pond" class="pondcv" aria-label="Pond: tap the fish with the right pinyin"></canvas><p id="ffb" class="muted" aria-live="polite">&nbsp;</p>`;
+}
+function fishingAfter() {
+  const go = $('#fgo');
+  if (go) { go.onclick = () => { fishing = { score: 0, lives: 3, pool: gamePool() }; show(); }; return; }
+  let busy = false;
+  const P = createPond($('#pond'), { onTap: f => {
+    if (busy) return;
+    if (f.label === fishing.q.right) {
+      busy = true; P.hook(f); fishing.score++; $('#fscore').textContent = fishing.score;
+      $('#ffb').innerHTML = `✓ Hooked it! <span lang="zh-CN">${esc(hz(fishing.q.e.s))}</span> is ${esc(fishing.q.right)}.`;
+      setTimeout(() => { if ($('#pond')) round(); }, 1300);
+    } else {
+      P.scare(f); fishing.lives--; $('#flives').innerHTML = hearts(fishing.lives);
+      $('#ffb').textContent = `✗ Not ${f.label}. Listen again and try another fish.`;
+      if (fishing.lives <= 0) { busy = true; fishing.over = true; fishing.best = endGame('fishing', fishing.score); setTimeout(() => { if ($('#pond')) show(); }, 1300); }
+    }
+  } });
+  function round() {
+    busy = false; fishing.q = toneQ(fishing.pool, Math.random);
+    $('#fw').textContent = hz(fishing.q.e.s); $('#fsay').innerHTML = sayBtn(fishing.q.e.s); $('#fm').textContent = shortMeaning(fishing.q.e.m);
+    P.setFish(fishing.q.opts.map(o => ({ label: o, font: o.length > 9 ? 16 : 19 })));
+    if (hasVoice()) say(fishing.q.e.s);
+  }
+  requestAnimationFrame(round);
+}
+
+// Dragon Gate Leap: each right answer jumps one ledge up the waterfall; a wrong one slips down.
+let leap = null;
+const LEDGES = 10;
+function leapPage() {
+  if (!leap || leap.over) return gameStart('🌊 Dragon Gate Leap', ['跳龙门！', 'tiào lóng mén!', 'Answer right to leap up the waterfall. Ten ledges to the Dragon Gate, and a wrong answer slips you down one.'], 'happy', 'lgo',
+    leap?.over ? `🐉 You became a dragon in <b>${leap.n}</b> answers.${leap.best ? ' New best!' : ` Best: ${S.best?.leap} answers.`}` : '');
+  const q = leap.q;
+  return `<h1>🌊 Dragon Gate Leap</h1><div class="leapwrap">
+    <div class="falls" aria-label="Ledge ${leap.lv} of ${LEDGES}"><div class="gate2">龙门</div>${Array.from({ length: LEDGES }, (_, i) => `<div class="ledge${i < leap.lv ? ' passed' : ''}" style="bottom:${(i + 1) * 100 / (LEDGES + 1)}%"></div>`).join('')}
+      <div class="spray"></div><div class="carp${leap.anim ? ' ' + leap.anim : ''}" style="bottom:${leap.lv * 100 / (LEDGES + 1)}%">${leap.lv >= LEDGES ? '🐉' : li(leap.anim === 'slip' ? 'sad' : 'happy', 46)}</div></div>
+    <div><p class="muted">Ledge ${leap.lv} / ${LEDGES} · ${leap.n} answers so far</p>${mcq(q)}<div id="lfb" aria-live="polite"></div></div></div>`;
+}
+function leapAfter() {
+  const go = $('#lgo');
+  if (go) { go.onclick = () => { leap = { lv: 0, n: 0, pool: gamePool() }; leap.q = meaningQ(leap.pool); show(); }; return; }
+  leap.anim = null;
+  bindMcq(leap.q, ok => {
+    leap.n++;
+    if (ok) leap.lv++; else leap.lv = Math.max(0, leap.lv - 1);
+    leap.anim = ok ? 'jump' : 'slip';
+    if (!ok) $('#lfb').innerHTML = `<p class="no">${esc(hz(leap.q.e.s))} ${esc(leap.q.e.py)}: ${esc(shortMeaning(leap.q.e.m))}</p>`;
+    setTimeout(() => {
+      if (!location.hash.startsWith('#/play/leap')) return;
+      if (leap.lv >= LEDGES) { leap.over = true; leap.best = endGame('leap', leap.n, false); toast('🐉 你变成龙了！ You became a dragon!'); show(); return; }
+      leap.q = Math.random() < 0.65 ? meaningQ(leap.pool) : toneQ(leap.pool, Math.random);
+      show();
+    }, ok ? 500 : 1500);
+  });
+}
 
 // Daily: 2 meanings, 1 tone, 1 written character, 1 sentence to build. Same for everyone on a date (HSK 1–3).
 let daily = null;
@@ -692,9 +876,8 @@ async function dailyAfter() {
   if (daily.i < 3) { const q = daily.qs[daily.i]; if (daily.i === 2) say(q.e.s); return bindMcq(q, ok => step(ok, ok ? `<p class="ok">✓ ${esc(hz(q.e.s))} ${colorPy(q.e.py)}: ${esc(shortMeaning(q.e.m))}</p>` : `<p class="no">${esc(hz(q.e.s))} ${colorPy(q.e.py)}: ${esc(shortMeaning(q.e.m))}</p>`)); }
   if (daily.i === 3) {
     let HW; try { HW = await loadWriter(); } catch { step(false, '<p class="err">The stroke tool failed to load.</p>'); return; }
-    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-    const wr = HW.create('wbox', hz(daily.write.s), { width: 200, height: 200, padding: 10, showOutline: false, showCharacter: false, showHintAfterMisses: 3,
-      strokeColor: dark ? '#ece6da' : '#2a1d17', outlineColor: dark ? '#2a3652' : '#e8dcc4', drawingColor: dark ? '#f2c14e' : '#c8372d',
+      const wr = HW.create('wbox', hz(daily.write.s), { width: 200, height: 200, padding: 10, showOutline: false, showCharacter: false, showHintAfterMisses: 3,
+      ...brush(),
       onLoadCharDataError: () => step(false, "<p class=\"no\">Couldn't load the stroke data; you're probably offline.</p>") });
     wr.quiz({ onComplete: s => step(s.totalMistakes <= 3, s.totalMistakes <= 3 ? `<p class="ok">✓ ${esc(hz(daily.write.s))}, ${s.totalMistakes} miss${s.totalMistakes === 1 ? '' : 'es'}</p>` : `<p class="no">Finished with ${s.totalMistakes} misses. Practice it in Writing practice.</p>`) });
     return;
@@ -779,7 +962,7 @@ document.addEventListener('click', e => {
 });
 
 // ---- router ----
-const notFound = () => `<h1>Not found</h1><p><a href="#/">Home</a></p>`;
+const notFound = () => `<h1>Not found</h1>${liSays(['咦？', 'yí?', "Huh? This page swam away."], 'wow', 72)}<p><a href="#/">Home</a></p>`;
 let keyHandler = null;
 document.addEventListener('keydown', e => keyHandler && keyHandler(e));
 async function show() {
@@ -796,6 +979,6 @@ async function show() {
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Xiaoli 小鲤';
   if (page.after) await page.after(args);
 }
-addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/placement')) place = null; if (!location.hash.startsWith('#/play/rush') && !rush?.over) rush = null; if (!location.hash.startsWith('#/play/match') && !match?.over) match = null; if (!location.hash.startsWith('#/write')) writeQ = writeQ && { ...writeQ, done: true }; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
+addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/placement')) place = null; if (!location.hash.startsWith('#/play/rush') && !rush?.over) rush = null; if (!location.hash.startsWith('#/play/match') && !match?.over) match = null; if (!location.hash.startsWith('#/play/leap') && !leap?.over) leap = null; if (!location.hash.startsWith('#/play/pond') && !pond?.over) pond = null; if (!location.hash.startsWith('#/play/fishing') && !fishing?.over) fishing = null; if (!location.hash.startsWith('#/write')) writeQ = writeQ && { ...writeQ, done: true }; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
 Promise.all([loadData(), voiceReady]).then(() => { updateDue(); return show(); }).catch(e => { app.innerHTML = `<p>Couldn't load the word list (${esc(e.message)}).</p>`; });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
