@@ -1,4 +1,5 @@
 import { S, save, reset, replaceAll, grade, undo, canUndo, preview, isDue, isQueuedNew, isLearned, newToday, stats } from './store.js';
+import { createPad } from './pad.js';
 import { esc, colorPy, colorHz, syllables, toneOf, plain, mark, pyMatches, makeDict, segment, addWords, voiceReady, say, hasVoice, loadWriter } from './zh.js';
 
 const app = document.getElementById('app');
@@ -85,7 +86,8 @@ pages[''] = () => {
     <p>A carp that leaps the Dragon Gate becomes a dragon (<span lang="zh-CN">鲤鱼跃龙门</span>). Learn words, tones and characters, and swim up the waterfall.</p>
     <p><b>Rank:</b> <span lang="zh-CN">${RANKS[r][1]}</span> ${RANKS[r][2]} · ${n} words learned${next ? ` · ${next[0] - n} more to <span lang="zh-CN">${next[1]}</span> ${next[2]}` : ''}</p>
     <div class="row"><a class="btn pri" href="#/review">${due ? `Review ${due} due` : left ? `Learn new words (${lvName(S.level)})` : 'Review'}</a>
-    <a class="btn" href="#/grammar">Grammar</a><a class="btn" href="#/read">Read</a><a class="btn" href="#/tones">Tone drill</a></div>
+    <a class="btn" href="#/play">Play</a><a class="btn" href="#/write">Write</a><a class="btn" href="#/grammar">Grammar</a><a class="btn" href="#/read">Read</a></div>
+    ${S.daily?.[new Date().toLocaleDateString('en-CA')] ? '' : '<p class="note">📅 <a href="#/play/daily">Today\'s daily challenge</a> is ready: five questions, about three minutes.</p>'}
     ${!Object.keys(S.cards).length && !S.placed ? '<p class="note">Not a beginner? <a href="#/placement">Take the 3-minute placement test</a> to start at the right level.</p>' : ''}</div></section>
     <form id="sf" class="row"><input type="search" id="sq" placeholder="Search: 你好, nihao, ni3hao3 or hello" autocomplete="off" style="flex:1"><button>Search</button></form>
     <div id="sres"></div>
@@ -199,7 +201,8 @@ pages.review = ([kind, l]) => {
       <div id="ans" class="ans" hidden><div id="check"></div><div class="text" lang="zh-CN" style="font-size:1.5rem">${rubySentence(g.zh)} ${sayBtn(g.zh)}</div>
       <p class="tag">From <a href="#/grammar/${g.lesson.id}">${esc(g.lesson.t)}</a></p>${grades}
       <div class="row" style="justify-content:center;margin-top:.4rem">${flagButton('Sentence ' + g.zh)}</div></div></div>
-      <p class="note">Keys: Enter shows the answer, 1–4 grade it, U undoes.</p>`;
+      <details id="padbox"${S.padOpen ? ' open' : ''}><summary>Scratch pad: write the characters by hand</summary><div id="pad"></div></details>
+    <p class="note">Keys: Enter shows the answer, 1–4 grade it, U undoes.</p>`;
   }
   const e = W(key);
   if (kind2 === 'p:') {
@@ -210,13 +213,15 @@ pages.review = ([kind, l]) => {
       <div id="ans" class="ans" hidden><div id="check"></div><div class="big" lang="zh-CN">${colorHz(hz(e.s), e.py)}</div><div class="py">${colorPy(e.py)} ${sayBtn(e.s)} ${micBtn(e.s)}</div><p>${esc(e.m)}</p>
       <p class="tag"><a href="#/w/${encodeURIComponent(e.s)}">Strokes and related words</a></p>${grades}
       <div class="row" style="justify-content:center;margin-top:.4rem">${flagButton('Word ' + e.s)}</div></div></div>
-      <p class="note">Keys: Enter shows the answer, 1–4 grade it, U undoes.</p>`;
+      <details id="padbox"${S.padOpen ? ' open' : ''}><summary>Scratch pad: write the characters by hand</summary><div id="pad"></div></details>
+    <p class="note">Keys: Enter shows the answer, 1–4 grade it, U undoes.</p>`;
   }
   return head + `<div class="card"><div class="front"><div class="big" lang="zh-CN">${esc(hz(e.s))}</div></div>
     <form id="pyf" class="row"><input type="text" id="pyin" placeholder="Type the pinyin (optional): ni3 hao3 or nǐ hǎo" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="pri" id="reveal">Show answer</button>${undoBtn}</form>
     <div id="ans" class="ans" hidden><div id="check"></div><div class="py">${colorPy(e.py)} ${sayBtn(e.s)} ${micBtn(e.s)}</div><p>${esc(e.m)}</p>
       <p class="tag"><a href="#/w/${encodeURIComponent(e.s)}">Strokes and related words</a></p>${grades}
       <div class="row" style="justify-content:center;margin-top:.4rem">${flagButton('Word ' + e.s)}</div></div></div>
+    <details id="padbox"${S.padOpen ? ' open' : ''}><summary>Scratch pad: write the characters by hand</summary><div id="pad"></div></details>
     <p class="note">Keys: Enter shows the answer, 1–4 grade it, U undoes.</p>`;
 };
 pages.review.after = () => {
@@ -230,6 +235,8 @@ pages.review.after = () => {
   if (!k) { keyHandler = ev => { if (ev.key === 'u' && canUndo()) doUndo(); }; return; }
   const kind = k.slice(0, 2), key = k.slice(2);
   $('#pyin').focus();
+  const pb = $('#padbox');
+  if (pb) { if (pb.open) createPad($('#pad'), { height: 220 }); pb.ontoggle = () => { S.padOpen = pb.open; save(); if (pb.open && !$('#pad').firstChild) createPad($('#pad'), { height: 220 }); }; }
   const reveal = () => {
     const v = $('#pyin').value.trim(), chk = $('#check');
     if (v && kind === 'g:') {
@@ -544,6 +551,221 @@ pages.about.after = () => {
   };
 };
 
+// ---- writing practice ----
+// Write characters from memory with Hanzi Writer checking each stroke. Characters come from words
+// you've studied, or from your level's list if you haven't studied any yet.
+let writeQ = null;
+function writePool() {
+  const studied = Object.keys(S.cards).filter(k => (k.startsWith('w:') || k.startsWith('p:')) && S.cards[k].reps).map(k => k.slice(2));
+  const words = studied.length >= 5 ? studied : rows.filter(r => r[4] >= 1 && r[4] <= Math.max(1, S.level)).slice(0, 150).map(r => r[0]);
+  const chars = new Map();
+  for (const w of words) for (const c of w) if (/[㐀-鿿]/.test(c) && !chars.has(c)) chars.set(c, w);
+  return [...chars];
+}
+function pickWrite() {
+  const pool = writePool(), sc = c => { const r = S.writes?.[c]; return r ? r.clean / (r.tries + 1) : -1; };
+  return pool.map(([c, w]) => [sc(c) + Math.random() * 0.5, c, w]).sort((a, b) => a[0] - b[0])[0];
+}
+pages.write = () => {
+  if (!writeQ || writeQ.done) { const [, c, w] = pickWrite(); writeQ = { c, w, done: false, score: writeQ?.score || [0, 0] }; }
+  const { c, w } = writeQ, e = W(w), sy = syllables(e.py)[[...w].indexOf(c)] || e.py;
+  return `<h1>Writing practice</h1><p class="muted">Write the character from memory, stroke by stroke. After 3 misses on a stroke, a hint appears. ${writeQ.score[1] ? `Clean this session: ${writeQ.score[0]} / ${writeQ.score[1]}.` : ''}</p>
+    <div class="card" style="text-align:center"><p class="py" style="font-size:1.6rem">${colorPy(sy)} ${sayBtn(c)}</p>
+    <p>${[...w].length > 1 ? `in <b lang="zh-CN">${esc(hz(w).replace(hz(c), '＿'))}</b> (${colorPy(e.py)}): ` : ''}${esc(shortMeaning(e.m))}</p>
+    <div class="box" id="wbox" style="margin:0 auto" lang="zh-CN"></div>
+    <div class="row" style="justify-content:center;margin-top:.5rem"><button id="wout">Show outline</button><button id="wgive">Show me</button></div>
+    <div id="wfb"></div></div>
+    <p class="note">Stroke data loads from the Hanzi Writer project. Characters you've already opened work offline.</p>`;
+};
+pages.write.after = async () => {
+  let HW; try { HW = await loadWriter(); } catch { $('#wfb').innerHTML = '<p class="err">The stroke-order tool failed to load.</p>'; return; }
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches, c = hz(writeQ.c);
+  const wr = HW.create('wbox', c, { width: 220, height: 220, padding: 10, showOutline: false, showCharacter: false, showHintAfterMisses: 3,
+    strokeColor: dark ? '#ece6da' : '#2a1d17', outlineColor: dark ? '#2a3652' : '#e8dcc4', drawingColor: dark ? '#f2c14e' : '#c8372d',
+    onLoadCharDataError: () => { $('#wfb').innerHTML = `<p class="no">No stroke data for ${esc(c)}, or you're offline.</p><button class="pri" id="wnext">Next</button>`; $('#wnext').onclick = () => { writeQ.done = true; show(); }; } });
+  const finish = (clean, msg) => {
+    if (writeQ.done) return;
+    writeQ.done = true; S.writes ||= {}; const r = S.writes[writeQ.c] ||= { tries: 0, clean: 0 };
+    r.tries++; if (clean) r.clean++; writeQ.score[1]++; if (clean) writeQ.score[0]++; save();
+    $('#wfb').innerHTML = `${msg}<div class="row" style="justify-content:center"><button class="pri" id="wnext">Next character</button><a class="btn" href="#/w/${encodeURIComponent(writeQ.w)}">Word page</a></div>`;
+    $('#wnext').onclick = () => show(); $('#wnext').focus();
+  };
+  wr.quiz({ onComplete: s => finish(s.totalMistakes <= 1, `<p class="${s.totalMistakes <= 1 ? 'ok' : 'no'}">${s.totalMistakes ? `Done with ${s.totalMistakes} miss${s.totalMistakes > 1 ? 'es' : ''}.` : '✓ Perfect.'}</p>`) });
+  $('#wout').onclick = e => { wr.showOutline(); e.target.disabled = true; };
+  $('#wgive').onclick = () => { wr.cancelQuiz(); wr.showCharacter(); wr.animateCharacter(); finish(false, '<p class="no">Watch the stroke order, then try it again later.</p>'); };
+};
+
+// ---- games and challenges ----
+const seeded = seed => { let a = 0; for (const ch of seed) a = Math.imul(a ^ ch.codePointAt(0), 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const shuffle = (arr, rnd = Math.random) => arr.map(x => [rnd(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+const todayKey = () => new Date().toLocaleDateString('en-CA');
+const gamePool = () => {
+  const studied = Object.keys(S.cards).filter(k => k.startsWith('w:') && S.cards[k].reps).map(k => W(k.slice(2))).filter(Boolean);
+  return studied.length >= 30 ? studied : rows.filter(r => r[4] >= 1 && r[4] <= Math.max(2, S.level) && !/surname|variant/i.test(r[3])).map(r => W(r[0]));
+};
+function meaningQ(pool, rnd = Math.random) {
+  const pick = shuffle(pool, rnd).slice(0, 12), right = pick[0], opts = [shortMeaning(right.m)];
+  for (const e of pick.slice(1)) { const m = shortMeaning(e.m); if (!opts.includes(m)) opts.push(m); if (opts.length === 4) break; }
+  return { e: right, prompt: `<div class="big" lang="zh-CN">${esc(hz(right.s))}</div>`, opts: shuffle(opts, rnd), right: opts[0] };
+}
+function toneQ(pool, rnd) {
+  let e; do { e = pool[Math.floor(rnd() * pool.length)]; } while (!/^[a-zü āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]+$/i.test(e.py) || syllables(e.py).length > 3);
+  const base = syllables(e.py).map(s => plain(s)), right = syllables(e.py).map(toneOf).join(''), opts = new Set([right]);
+  while (opts.size < 4) opts.add([...right].map(x => rnd() < 0.6 ? 1 + Math.floor(rnd() * 4) : x).join(''));
+  const label = t => [...t].map((x, i) => mark(base[i], Number(x))).join(' ');
+  return { e, prompt: `<div class="big" lang="zh-CN">${esc(hz(e.s))}</div><p>Which tones? ${sayBtn(e.s)}</p>`, opts: shuffle([...opts], rnd).map(label), right: label(right) };
+}
+const mcq = q => `${q.prompt}<div class="choices col">${q.opts.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+function bindMcq(q, done) {
+  app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+    const ok = b.dataset.o === q.right;
+    app.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (x.dataset.o === q.right) x.classList.add('right'); });
+    if (!ok) b.classList.add('wrong');
+    done(ok);
+  });
+}
+function dailyStreak() { const has = d => S.daily?.[d]; let n = 0, i = has(todayKey()) ? 0 : 1; while (has(new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA'))) { n++; i++; } return n; }
+const BADGES = [
+  ['🐟', 'First splash', 'Answer your first review', () => S.hist.length >= 1],
+  ['💯', 'Hundred reviews', 'Answer 100 reviews', () => S.hist.length >= 100],
+  ['🔥', 'Week of practice', 'Review 7 days in a row', () => stats().streak >= 7],
+  ['📖', 'Reader', 'Read 5 texts', () => Object.keys(S.read).length >= 5],
+  ['📚', 'Bookshelf', 'Read every text', () => Object.keys(S.read).length >= texts.length],
+  ['🏮', 'HSK 1 done', 'Learn every HSK 1 word', () => rows.filter(r => r[4] === 1).every(r => isLearned(S.cards[id(r[0])]))],
+  ['🐉', 'Dragon Gate', 'Learn 2,500 words', () => learnedCount() >= 2500],
+  ['🖌️', 'Brush hand', 'Write 20 characters with at most one miss', () => Object.values(S.writes || {}).reduce((s, r) => s + r.clean, 0) >= 20],
+  ['🧱', 'Grammar builder', 'Add 10 grammar lessons to your reviews', () => grammar.filter(g => g.ex.some(([zh]) => S.cards['g:' + zh])).length >= 10],
+  ['⚡', 'Quick eyes', 'Score 20 in Word Rush', () => (S.best?.rush || 0) >= 20],
+  ['🧩', 'Matchmaker', 'Finish Word Match in under 30 s', () => S.best?.match && S.best.match < 30],
+  ['📅', 'Daily habit', 'Finish 3 daily challenges', () => Object.keys(S.daily || {}).length >= 3],
+  ['🏆', 'Perfect day', 'Get 5 / 5 on a daily challenge', () => Object.values(S.daily || {}).some(d => d.score === 5)],
+];
+pages.play = ([game]) => {
+  if (game === 'daily') return dailyPage();
+  if (game === 'rush') return rushPage();
+  if (game === 'match') return matchPage();
+  const d = S.daily?.[todayKey()], st = dailyStreak();
+  return `<h1>Play</h1><div class="grid">
+    <a class="tile" href="#/play/daily"><b>📅 Daily challenge</b><small>Five questions, the same for everyone today: meanings, tones, writing and grammar.${d ? ` Done today: ${d.score} / 5.` : ''} Streak: ${st} day${st === 1 ? '' : 's'}.</small></a>
+    <a class="tile" href="#/play/rush"><b>⚡ Word Rush</b><small>60 seconds of characters → meanings. Best: ${S.best?.rush || 0}.</small></a>
+    <a class="tile" href="#/play/match"><b>🧩 Word Match</b><small>Pair six words with their meanings against the clock. Best: ${S.best?.match ? S.best.match + ' s' : '–'}.</small></a>
+    <a class="tile" href="#/write"><b>🖌️ Writing practice</b><small>Write characters from memory, stroke by stroke.</small></a>
+    <a class="tile" href="#/tones"><b>🎵 Tone drill</b><small>Pick the right tones for a word.</small></a>
+  </div>
+  <h2>Badges</h2><div class="badges">${BADGES.map(([i, t, how, test]) => { let on = false; try { on = !!test(); } catch {} return `<div class="badge${on ? ' on' : ''}"><b>${i}</b>${esc(t)}<br><small class="muted">${esc(how)}</small></div>`; }).join('')}</div>`;
+};
+pages.play.after = ([game]) => (game === 'daily' ? dailyAfter : game === 'rush' ? rushAfter : game === 'match' ? matchAfter : () => {})();
+
+// Daily: 2 meanings, 1 tone, 1 written character, 1 sentence to build. Same for everyone on a date (HSK 1–3).
+let daily = null;
+function dailyPage() {
+  const date = todayKey();
+  if (S.daily?.[date] && (!daily || daily.date !== date || daily.i >= 5)) {
+    const d = S.daily[date];
+    return `<h1>Daily challenge</h1><div class="card"><p>Today's score: <b>${d.score} / 5</b>${d.score === 5 ? ' · 完美！' : ''}</p><div class="daily-dots">${d.res.map(x => `<i class="${x ? 'ok' : 'no'}"></i>`).join('')}</div>
+      <p>Streak: ${dailyStreak()} day${dailyStreak() === 1 ? '' : 's'}. A new challenge comes tomorrow.</p><div class="row"><button id="dshare">Copy result</button><a class="btn" href="#/play">More games</a></div></div>`;
+  }
+  if (!daily || daily.date !== date) {
+    const rnd = seeded('xl-daily-' + date), pool = rows.filter(r => r[4] >= 1 && r[4] <= 3 && !/surname|variant/i.test(r[3])).map(r => W(r[0]));
+    const hsk1 = rows.filter(r => r[4] === 1 && [...r[0]].length === 1).map(r => W(r[0]));
+    const ex = shuffle(grammar.flatMap(g => g.ex), rnd)[0];
+    daily = { date, i: 0, res: [], qs: [meaningQ(pool, rnd), meaningQ(pool, rnd), toneQ(pool, rnd)], write: shuffle(hsk1, rnd)[0], ex };
+  }
+  const i = daily.i, dots = `<div class="daily-dots">${[0, 1, 2, 3, 4].map(k => `<i class="${k < daily.res.length ? (daily.res[k] ? 'ok' : 'no') : ''}"></i>`).join('')}</div>`;
+  let body;
+  if (i < 3) body = (i < 2 ? '<p>What does this mean?</p>' : '') + mcq(daily.qs[i]);
+  else if (i === 3) body = `<p>Write the character for <b>${colorPy(daily.write.py)}</b>: ${esc(shortMeaning(daily.write.m))}</p><div class="box" id="wbox" style="margin:0 auto" lang="zh-CN"></div>`;
+  else body = `<p>Build the sentence: “${esc(daily.ex[1])}”</p><div id="built" class="built" lang="zh-CN"></div><div id="tiles" class="choices" lang="zh-CN"></div>`;
+  return `<h1>Daily challenge</h1><p class="muted">Question ${i + 1} of 5 · ${date}</p>${dots}<div class="card">${body}<div id="dfb" style="margin-top:.5rem"></div></div>`;
+}
+async function dailyAfter() {
+  const share = $('#dshare');
+  if (share) { share.onclick = () => { const d = S.daily[todayKey()]; navigator.clipboard.writeText(`小鲤 Xiaoli daily ${todayKey()}: ${d.score}/5 ${d.res.map(x => x ? '🟩' : '🟥').join('')}`).then(() => share.textContent = 'Copied'); }; return; }
+  const fb = $('#dfb');
+  const step = (ok, msg) => {
+    if (fb.querySelector('#dnext')) return;
+    daily.res.push(ok); daily.i++;
+    fb.innerHTML = msg + `<button class="pri" id="dnext">${daily.i < 5 ? 'Next' : 'See score'}</button>`;
+    if (daily.i === 5) { S.daily ||= {}; S.daily[daily.date] = { score: daily.res.filter(Boolean).length, res: daily.res }; save(); }
+    $('#dnext').onclick = () => show(); $('#dnext').focus();
+  };
+  if (daily.i < 3) { const q = daily.qs[daily.i]; if (daily.i === 2) say(q.e.s); return bindMcq(q, ok => step(ok, ok ? `<p class="ok">✓ ${esc(hz(q.e.s))} ${colorPy(q.e.py)}: ${esc(shortMeaning(q.e.m))}</p>` : `<p class="no">${esc(hz(q.e.s))} ${colorPy(q.e.py)}: ${esc(shortMeaning(q.e.m))}</p>`)); }
+  if (daily.i === 3) {
+    let HW; try { HW = await loadWriter(); } catch { step(false, '<p class="err">The stroke tool failed to load.</p>'); return; }
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    const wr = HW.create('wbox', hz(daily.write.s), { width: 200, height: 200, padding: 10, showOutline: false, showCharacter: false, showHintAfterMisses: 3,
+      strokeColor: dark ? '#ece6da' : '#2a1d17', outlineColor: dark ? '#2a3652' : '#e8dcc4', drawingColor: dark ? '#f2c14e' : '#c8372d',
+      onLoadCharDataError: () => step(false, "<p class=\"no\">Couldn't load the stroke data; you're probably offline.</p>") });
+    wr.quiz({ onComplete: s => step(s.totalMistakes <= 3, s.totalMistakes <= 3 ? `<p class="ok">✓ ${esc(hz(daily.write.s))}, ${s.totalMistakes} miss${s.totalMistakes === 1 ? '' : 'es'}</p>` : `<p class="no">Finished with ${s.totalMistakes} misses. Practice it in Writing practice.</p>`) });
+    return;
+  }
+  const [zh] = daily.ex, parts = segment(zh.replace(/[。！？]$/, ''), dict).map(x => x.text).filter(x => x.trim());
+  const order = shuffle(parts.map((_, k) => k)); let picked = [];
+  const draw = () => {
+    $('#built').innerHTML = picked.map(k => `<span>${esc(hz(parts[k]))}</span>`).join('') || '<span class="muted">…</span>';
+    $('#tiles').innerHTML = order.map(k => `<button data-p="${k}"${picked.includes(k) ? ' disabled' : ''}>${esc(hz(parts[k]))}</button>`).join('');
+    $('#tiles').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+      picked.push(Number(b.dataset.p)); draw();
+      if (picked.length === parts.length) { const ok = picked.map(k => parts[k]).join('') === parts.join(''); say(zh); step(ok, ok ? `<p class="ok">✓ ${esc(hz(zh))}</p>` : `<p class="no">The sentence: <span lang="zh-CN">${esc(hz(zh))}</span></p>`); }
+    });
+  };
+  draw();
+}
+
+let rush = null;
+function rushPage() {
+  if (!rush || rush.over) {
+    return `<h1>⚡ Word Rush</h1><div class="card"><p>60 seconds: pick the meaning of each word. A wrong answer costs 3 seconds. Words come from what you've studied (or HSK 1–${Math.max(2, S.level)} until you've studied 30).</p>
+      ${rush?.over ? `<p>Score: <b>${rush.score}</b>${rush.best ? ' · new best!' : ` · best ${S.best?.rush || 0}`}</p>${rush.missed.length ? `<details><summary>Words you missed</summary>${wordTable(rush.missed)}</details>` : ''}` : ''}
+      <button class="pri" id="rgo">${rush?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play">All games</a></div>`;
+  }
+  rush.q = meaningQ(rush.pool);
+  return `<h1>⚡ Word Rush</h1><p class="row" style="justify-content:space-between"><span class="timer" id="rt">${Math.ceil(rush.left())}s</span><span>Score: <b>${rush.score}</b></span></p><div class="card">${mcq(rush.q)}</div>`;
+}
+function rushAfter() {
+  const go = $('#rgo');
+  if (go) { go.onclick = () => { rush = { score: 0, missed: [], pool: gamePool(), end: Date.now() + 60000, left: () => Math.max(0, (rush.end - Date.now()) / 1000) }; show(); }; return; }
+  const end = () => { rush.over = true; S.best ||= {}; rush.best = rush.score > (S.best.rush || 0); if (rush.best) S.best.rush = rush.score; save(); };
+  const tick = setInterval(() => {
+    if (!location.hash.startsWith('#/play/rush')) return clearInterval(tick);
+    const el = $('#rt'); if (el) el.textContent = Math.ceil(rush.left()) + 's';
+    if (rush.left() <= 0) { clearInterval(tick); end(); show(); }
+  }, 250);
+  bindMcq(rush.q, ok => {
+    if (ok) rush.score++; else { rush.end -= 3000; if (!rush.missed.includes(rush.q.e)) rush.missed.push(rush.q.e); }
+    setTimeout(() => { clearInterval(tick); if (!rush.over && rush.left() <= 0) end(); show(); }, ok ? 250 : 900);
+  });
+}
+
+let match = null;
+function matchPage() {
+  if (!match || match.over) {
+    return `<h1>🧩 Word Match</h1><div class="card"><p>Pair six words with their meanings as fast as you can. Tap a word, then its meaning. Each miss adds 2 seconds.</p>
+      ${match?.over ? `<p>Time: <b>${match.time} s</b>${match.best ? ' · new best!' : ` · best ${S.best.match} s`}</p>` : ''}
+      <button class="pri" id="mgo">${match?.over ? 'Play again' : 'Start'}</button> <a class="btn" href="#/play">All games</a></div>`;
+  }
+  return `<h1>🧩 Word Match</h1><p class="row" style="justify-content:space-between"><span class="timer" id="mt">0s</span><span>Misses: ${match.miss}</span></p>
+    <div class="matchgrid">${match.left.map((e, i) => `<button data-l="${i}" lang="zh-CN" style="font-size:1.4rem">${esc(hz(e.s))}</button><button data-r="${i}">${esc(shortMeaning(match.right[i].m))}</button>`).join('')}</div>`;
+}
+function matchAfter() {
+  const go = $('#mgo');
+  if (go) { go.onclick = () => {
+    const pick = []; const seenM = new Set();
+    for (const e of shuffle(gamePool())) { const m = shortMeaning(e.m); if (!seenM.has(m)) { seenM.add(m); pick.push(e); } if (pick.length === 6) break; }
+    match = { left: pick, right: shuffle(pick), done: 0, miss: 0, start: Date.now() }; show(); }; return; }
+  const tick = setInterval(() => { if (!location.hash.startsWith('#/play/match') || match.over) return clearInterval(tick); const el = $('#mt'); if (el) el.textContent = Math.floor((Date.now() - match.start) / 1000) + 's'; }, 250);
+  let sel = null;
+  app.querySelectorAll('[data-l],[data-r]').forEach(b => b.onclick = () => {
+    const side = b.dataset.l != null ? 'l' : 'r', e = side === 'l' ? match.left[b.dataset.l] : match.right[b.dataset.r];
+    if (side === 'l') say(e.s);
+    if (!sel || sel.side === side) { app.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); sel = { side, e, b }; b.classList.add('sel'); return; }
+    if (sel.e === e) {
+      sel.b.classList.add('gone'); b.classList.add('gone'); sel = null;
+      if (++match.done === 6) { clearInterval(tick); match.over = true; match.time = Math.round((Date.now() - match.start) / 1000) + match.miss * 2; S.best ||= {}; match.best = !S.best.match || match.time < S.best.match; if (match.best) S.best.match = match.time; save(); show(); }
+    } else { match.miss++; [sel.b, b].forEach(x => { x.classList.remove('sel'); x.classList.add('bad'); setTimeout(() => x.classList.remove('bad'), 300); }); sel = null; }
+  });
+}
+
 // ---- flags ----
 function flagButton(where) { return `<span class="flagwrap"><button class="link" data-flag="${esc(where)}">Flag a mistake</button></span>`; }
 document.addEventListener('click', e => {
@@ -570,10 +792,10 @@ async function show() {
     a.classList.toggle('on', h === name || (h === 'hsk' && name === 'w'));
   });
   const titles = { '': '', hsk: 'Words', w: args[0] ? decodeURIComponent(args[0]) : '', review: 'Review', tones: 'Tones', read: args[0] ? texts.find(t => t.id === args[0])?.title : 'Read',
-    grammar: args[0] ? grammar.find(g => g.id === args[0])?.t : 'Grammar', placement: 'Placement test', stats: 'Stats', about: 'About' };
+    grammar: args[0] ? grammar.find(g => g.id === args[0])?.t : 'Grammar', play: 'Play', write: 'Writing practice', placement: 'Placement test', stats: 'Stats', about: 'About' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Xiaoli 小鲤';
   if (page.after) await page.after(args);
 }
-addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/placement')) place = null; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
+addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/placement')) place = null; if (!location.hash.startsWith('#/play/rush') && !rush?.over) rush = null; if (!location.hash.startsWith('#/play/match') && !match?.over) match = null; if (!location.hash.startsWith('#/write')) writeQ = writeQ && { ...writeQ, done: true }; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
 Promise.all([loadData(), voiceReady]).then(() => { updateDue(); return show(); }).catch(e => { app.innerHTML = `<p>Couldn't load the word list (${esc(e.message)}).</p>`; });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

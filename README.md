@@ -39,4 +39,5 @@ python -I -X utf8 tools/build_words.py path/to/complete.min.json data/words.json
 - 35 original grammar lessons for HSK 1–3 (`data/grammar.json`) with a sentence builder; 5 more original texts.
 - Speaking check (🎤) with the browser's speech recognition, compared syllable by syllable.
 - Traditional-character display, placement test, stats page, progress import.
+- Play: daily challenge (seeded by date), Word Rush, Word Match, badges; writing practice from memory with Hanzi Writer; a scratch pad (`js/pad.js`) on review cards.
 - Offline: `sw.js` (also keeps stroke data once opened), `manifest.webmanifest`, `offline.json` (regenerate with `python tools/offline.py`).

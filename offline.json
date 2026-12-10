@@ -6,6 +6,7 @@
 "icon.svg",
 "index.html",
 "js/app.js",
+"js/pad.js",
 "js/store.js",
 "js/zh.js",
 "manifest.webmanifest",

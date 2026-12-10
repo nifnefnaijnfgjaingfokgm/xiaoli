@@ -91,3 +91,21 @@ select{font:inherit;padding:.3rem;border-radius:6px;border:1px solid var(--line)
 .pattern{font-size:1.2rem}
 .micout{flex-basis:100%}
 #tiles{display:flex;flex-wrap:wrap}#tiles button{font-size:1.2rem}
+.pad{width:100%;display:block;background:var(--card);border:1px dashed var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
+.pad-tools{margin-bottom:.3rem}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.3rem}
+.matchgrid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.matchgrid button{text-align:left;min-height:3rem}
+.matchgrid button.sel{outline:3px solid var(--acc)}
+.matchgrid button.gone{visibility:hidden}
+.matchgrid button.bad{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.6rem}
+.badge{border:1px solid var(--line);border-radius:12px;padding:.7rem;background:var(--card);opacity:.45}
+.badge.on{opacity:1;border-color:var(--gold)}
+.badge b{display:block;font-size:1.6rem}
+.daily-dots{display:flex;gap:.3rem;margin:.4rem 0}
+.daily-dots i{width:1rem;height:1rem;border-radius:50%;background:var(--line)}
+.daily-dots i.ok{background:var(--good)}.daily-dots i.no{background:var(--bad)}
+#built{min-height:2.6rem}
+#wbox{width:220px;height:220px;border:1px solid var(--line);border-radius:10px;background:var(--card);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:110px 110px;background-position:-1px -1px}
