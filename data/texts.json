@@ -1,0 +1,253 @@
+[
+ {
+  "id": "family",
+  "lv": 1,
+  "title": "我的家",
+  "en_title": "My family",
+  "text": "我叫小明。我家有四个人：爸爸、妈妈、姐姐和我。爸爸是医生，妈妈是老师。姐姐在大学学习英语。我们都很喜欢吃米饭。星期天，我们一起去饭馆吃饭。",
+  "en": "My name is Xiaoming. There are four people in my family: Dad, Mom, my older sister and me. Dad is a doctor and Mom is a teacher. My sister studies English at university. We all like eating rice. On Sundays we go to a restaurant together.",
+  "qs": [
+   {
+    "q": "小明家有几个人？",
+    "o": [
+     "四个",
+     "三个",
+     "五个"
+    ]
+   },
+   {
+    "q": "小明的妈妈做什么工作？",
+    "o": [
+     "老师",
+     "医生",
+     "学生"
+    ]
+   }
+  ],
+  "names": [
+   [
+    "小明",
+    "Xiǎo Míng",
+    "Xiaoming (a name)"
+   ]
+  ]
+ },
+ {
+  "id": "weather",
+  "lv": 1,
+  "title": "今天天气很好",
+  "en_title": "Nice weather today",
+  "text": "今天是星期六，天气很好，不冷也不热。上午，我和朋友去商店买东西。我买了一本书和两个杯子，一共八十块钱。中午我们在学校前面的饭店吃饭。下午我回家睡觉了。",
+  "en": "Today is Saturday. The weather is nice, neither cold nor hot. In the morning my friend and I went shopping. I bought a book and two cups, eighty yuan in all. At noon we ate at the restaurant in front of the school. In the afternoon I went home and slept.",
+  "qs": [
+   {
+    "q": "今天天气怎么样？",
+    "o": [
+     "不冷也不热",
+     "很冷",
+     "下雨了"
+    ]
+   },
+   {
+    "q": "我一共花了多少钱？",
+    "o": [
+     "八十块",
+     "十八块",
+     "八块"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "speak",
+  "lv": 1,
+  "title": "你会说汉语吗？",
+  "en_title": "Can you speak Chinese?",
+  "text": "A：你好！你是中国人吗？\nB：不是，我是美国人。\nA：你会说汉语吗？\nB：会说一点儿。我在北京学习汉语。\nA：你学了多长时间了？\nB：我学了一年了。汉语不太难，我很喜欢。",
+  "en": "A: Hello! Are you Chinese?\nB: No, I'm American.\nA: Can you speak Chinese?\nB: A little. I'm studying Chinese in Beijing.\nA: How long have you been studying?\nB: For a year now. Chinese isn't too hard, and I like it a lot.",
+  "qs": [
+   {
+    "q": "B是哪国人？",
+    "o": [
+     "美国人",
+     "中国人",
+     "日本人"
+    ]
+   },
+   {
+    "q": "B学汉语学了多长时间了？",
+    "o": [
+     "一年",
+     "两年",
+     "一个月"
+    ]
+   }
+  ],
+  "names": [
+   [
+    "美国",
+    "Měi guó",
+    "the United States"
+   ],
+   [
+    "美国人",
+    "Měi guó rén",
+    "American (person)"
+   ]
+  ]
+ },
+ {
+  "id": "doctor",
+  "lv": 2,
+  "title": "去医院",
+  "en_title": "Going to the hospital",
+  "text": "昨天晚上我觉得身体不舒服，头很疼，也不想吃东西。今天早上我去医院看病。医生说我感冒了，让我多喝水，多休息。他还给了我一些药，告诉我每天吃三次。现在我已经好多了。",
+  "en": "Last night I didn't feel well. My head hurt and I didn't want to eat. This morning I went to the hospital to see a doctor. The doctor said I had a cold and told me to drink plenty of water and rest. He also gave me some medicine and told me to take it three times a day. I already feel much better now.",
+  "qs": [
+   {
+    "q": "我怎么了？",
+    "o": [
+     "感冒了",
+     "腿疼",
+     "没睡觉"
+    ]
+   },
+   {
+    "q": "药每天吃几次？",
+    "o": [
+     "三次",
+     "两次",
+     "一次"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "colleague",
+  "lv": 2,
+  "title": "我的新同事",
+  "en_title": "My new coworker",
+  "text": "我们公司来了一个新同事，她姓王，二十五岁。她个子很高，眼睛很大，总是笑着跟大家说话。王小姐以前在上海工作，上个月才来北京。她说北京的冬天比上海冷多了，但是她很喜欢这里。",
+  "en": "A new coworker has joined our company. Her surname is Wang and she is twenty-five. She is tall, has big eyes, and always smiles when she talks to people. Ms. Wang used to work in Shanghai and only came to Beijing last month. She says winter in Beijing is much colder than in Shanghai, but she really likes it here.",
+  "qs": [
+   {
+    "q": "王小姐以前在哪儿工作？",
+    "o": [
+     "上海",
+     "北京",
+     "南京"
+    ]
+   },
+   {
+    "q": "她觉得北京的冬天怎么样？",
+    "o": [
+     "比上海冷",
+     "比上海热",
+     "和上海一样"
+    ]
+   }
+  ],
+  "names": [
+   [
+    "上海",
+    "Shàng hǎi",
+    "Shanghai"
+   ],
+   [
+    "王",
+    "Wáng",
+    "Wang (a surname)"
+   ],
+   [
+    "王小姐",
+    "Wáng xiǎo jie",
+    "Ms. Wang"
+   ]
+  ]
+ },
+ {
+  "id": "train",
+  "lv": 2,
+  "title": "坐火车旅游",
+  "en_title": "Traveling by train",
+  "text": "我喜欢坐火车去旅游。坐火车虽然比坐飞机慢，但是可以一边看外面的风景，一边和别人聊天。上次我从北京坐火车去西安，用了五个小时。到了西安以后，我吃了很多好吃的东西。",
+  "en": "I like traveling by train. Although the train is slower than flying, you can look at the scenery outside while chatting with other people. Last time I took the train from Beijing to Xi'an, and it took five hours. After I got to Xi'an, I ate lots of delicious food.",
+  "qs": [
+   {
+    "q": "坐火车有什么好处？",
+    "o": [
+     "可以看外面的风景",
+     "比坐飞机快",
+     "不用买票"
+    ]
+   },
+   {
+    "q": "从北京到西安用了多长时间？",
+    "o": [
+     "五个小时",
+     "三个小时",
+     "两天"
+    ]
+   }
+  ],
+  "names": [
+   [
+    "西安",
+    "Xī ān",
+    "Xi'an (city)"
+   ]
+  ]
+ },
+ {
+  "id": "cooking",
+  "lv": 3,
+  "title": "学做饭",
+  "en_title": "Learning to cook",
+  "text": "以前我一点儿也不会做饭，每天都在外面吃。后来我发现这样又贵又不健康，所以决定自己学。一开始，我做的菜不是太咸就是太淡，有一次还把锅烧坏了。不过我没有放弃，每个周末都跟着网上的视频练习。现在我已经会做十几个菜了，朋友们都说我做的西红柿炒鸡蛋特别好吃。",
+  "en": "I used to be unable to cook at all, and I ate out every day. Later I realized this was both expensive and unhealthy, so I decided to learn myself. At first my dishes were either too salty or too bland, and once I even burned a pot. But I didn't give up: every weekend I practiced along with videos online. Now I can make more than ten dishes, and my friends all say my tomato and scrambled eggs is especially good.",
+  "qs": [
+   {
+    "q": "我为什么决定自己学做饭？",
+    "o": [
+     "在外面吃又贵又不健康",
+     "朋友让我学",
+     "我想开饭馆"
+    ]
+   },
+   {
+    "q": "朋友们觉得我做的哪个菜特别好吃？",
+    "o": [
+     "西红柿炒鸡蛋",
+     "红烧肉",
+     "鸡蛋汤"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "moving",
+  "lv": 3,
+  "title": "搬家",
+  "en_title": "Moving",
+  "text": "上个月我搬家了。新房子离公司很近，走路只要十分钟，所以我每天早上可以多睡半个小时。不过，新房子比以前的小一点儿，房租也更贵。搬家那天，几个好朋友来帮忙，我们从早上忙到晚上才把东西都搬完。为了感谢他们，我请大家吃了一顿火锅。",
+  "en": "I moved last month. The new place is close to my office, only a ten-minute walk, so I can sleep an extra half hour every morning. However, the new place is a bit smaller than my old one, and the rent is higher. On moving day a few good friends came to help, and we were busy from morning until night before everything was moved. To thank them, I treated everyone to a hot pot dinner.",
+  "qs": [
+   {
+    "q": "新房子有什么好处？",
+    "o": [
+     "离公司很近",
+     "比以前的大",
+     "房租便宜"
+    ]
+   },
+   {
+    "q": "搬家以后，我请朋友们吃了什么？",
+    "o": [
+     "火锅",
+     "饺子",
+     "面条"
+    ]
+   }
+  ]
+ }
+]

@@ -1,0 +1,34 @@
+# Xiaoli 小鲤
+
+A free Mandarin Chinese study site. In the legend, a carp that leaps the Dragon Gate becomes a dragon (鲤鱼跃龙门); learners start as a fry and climb rank by rank.
+
+- **Words:** all HSK 3.0 levels (1–6 and 7–9), with HSK 2.0 levels shown too. Tone-colored pinyin, meanings, other readings, and traditional forms.
+- **Review:** spaced repetition with optional typed pinyin (tone marks or numbers).
+- **Stroke order:** animation and a writing quiz for every character (Hanzi Writer).
+- **Tones:** a drill that asks for each word's tones, with audio where the device has a Chinese voice.
+- **Read:** original graded texts for HSK 1–3 with pinyin over each character, tap-to-look-up, English, and questions.
+- **Progress** stays in the browser. No account, no tracking.
+
+No native-speaker teacher has reviewed the content yet; Flag buttons collect suspected mistakes locally.
+
+## Run it
+
+```
+python -m http.server 8331
+```
+
+Then open http://localhost:8331/.
+
+## Rebuild the word data
+
+```
+python -I -X utf8 tools/build_words.py path/to/complete.min.json data/words.json
+```
+
+`complete.min.json` comes from [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary). `tools/pick.py` chooses the reading a learner needs for words with several, with hand checks for common HSK 1–3 words.
+
+## Licenses
+
+- `data/words.json`: built from complete-hsk-vocabulary (MIT), whose meanings and pinyin come from [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). The file is shared under CC BY-SA 4.0.
+- `data/texts.json`: original texts written for this site.
+- `vendor/hanzi-writer.min.js`: Hanzi Writer 3.7.3 (MIT). Character stroke data is loaded from the hanzi-writer-data package (Arphic Public License, `vendor/ARPHICPL.TXT`).
