@@ -32,3 +32,11 @@ python -I -X utf8 tools/build_words.py path/to/complete.min.json data/words.json
 - `data/words.json`: built from complete-hsk-vocabulary (MIT), whose meanings and pinyin come from [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). The file is shared under CC BY-SA 4.0.
 - `data/texts.json`: original texts written for this site.
 - `vendor/hanzi-writer.min.js`: Hanzi Writer 3.7.3 (MIT). Character stroke data is loaded from the hanzi-writer-data package (Arphic Public License, `vendor/ARPHICPL.TXT`).
+
+## Features added (v2)
+
+- FSRS scheduling with undo, target recall and max-interval settings; three card types: reading (w:), English → Chinese recall (p:), and grammar sentences (g:).
+- 35 original grammar lessons for HSK 1–3 (`data/grammar.json`) with a sentence builder; 5 more original texts.
+- Speaking check (🎤) with the browser's speech recognition, compared syllable by syllable.
+- Traditional-character display, placement test, stats page, progress import.
+- Offline: `sw.js` (also keeps stroke data once opened), `manifest.webmanifest`, `offline.json` (regenerate with `python tools/offline.py`).

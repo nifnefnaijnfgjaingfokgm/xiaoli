@@ -97,6 +97,32 @@
   ]
  },
  {
+  "id": "fruit",
+  "lv": 1,
+  "title": "买水果",
+  "en_title": "Buying fruit",
+  "text": "今天下午，我和妈妈去商店买水果。商店里的苹果很大，一斤五块钱。妈妈说：“我们买三斤吧。”我还想吃西瓜，可是西瓜太贵了。我们买了苹果和一些香蕉，一共二十块钱。",
+  "en": "This afternoon, Mom and I went to the store to buy fruit. The apples there were very big, five yuan a jin (half a kilo). Mom said, “Let's get three jin.” I also wanted watermelon, but it was too expensive. We bought apples and some bananas, twenty yuan in all.",
+  "qs": [
+   {
+    "q": "苹果多少钱一斤？",
+    "o": [
+     "五块钱",
+     "三块钱",
+     "二十块钱"
+    ]
+   },
+   {
+    "q": "他们为什么没买西瓜？",
+    "o": [
+     "西瓜太贵了",
+     "妈妈不喜欢西瓜",
+     "商店里没有西瓜"
+    ]
+   }
+  ]
+ },
+ {
   "id": "doctor",
   "lv": 2,
   "title": "去医院",
@@ -199,6 +225,58 @@
   ]
  },
  {
+  "id": "birthday",
+  "lv": 2,
+  "title": "我的生日",
+  "en_title": "My birthday",
+  "text": "上个星期六是我的生日。早上我还在睡觉的时候，妹妹给我打电话说“生日快乐”。晚上，几个好朋友来我家，他们送给我一本书和一件红色的衣服。我们一起吃蛋糕、唱歌，一直玩儿到十一点。这是我过得最快乐的一个生日。",
+  "en": "Last Saturday was my birthday. In the morning, while I was still asleep, my younger sister called to say “Happy birthday.” In the evening a few good friends came to my place and gave me a book and a red shirt. We ate cake and sang together, and had fun until eleven. It was the happiest birthday I've ever had.",
+  "qs": [
+   {
+    "q": "朋友们送给我什么？",
+    "o": [
+     "一本书和一件衣服",
+     "一个蛋糕",
+     "一本书和一个手机"
+    ]
+   },
+   {
+    "q": "谁早上给我打了电话？",
+    "o": [
+     "妹妹",
+     "妈妈",
+     "好朋友"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "library",
+  "lv": 2,
+  "title": "去图书馆",
+  "en_title": "At the library",
+  "text": "我们学校的图书馆很大，有很多中文书。每个星期二和星期四下课以后，我都去那儿看书。图书馆里很安静，大家都在学习。借书很方便，一次可以借五本，两个星期以内要还。上次我忘了还书，所以这次只能借三本。",
+  "en": "Our school library is big and has lots of Chinese books. Every Tuesday and Thursday after class, I go there to read. The library is quiet; everyone is studying. Borrowing is easy: you can take out five books at a time, and they're due back within two weeks. Last time I forgot to return my books, so this time I can only borrow three.",
+  "qs": [
+   {
+    "q": "我什么时候去图书馆？",
+    "o": [
+     "星期二和星期四下课以后",
+     "每天早上",
+     "星期六和星期天"
+    ]
+   },
+   {
+    "q": "这次我为什么只能借三本书？",
+    "o": [
+     "上次我忘了还书",
+     "图书馆里书不多",
+     "我只想看三本"
+    ]
+   }
+  ]
+ },
+ {
   "id": "cooking",
   "lv": 3,
   "title": "学做饭",
@@ -246,6 +324,58 @@
      "火锅",
      "饺子",
      "面条"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "phone",
+  "lv": 3,
+  "title": "找手机",
+  "en_title": "The lost phone",
+  "text": "昨天晚上我回到家，突然发现手机不见了。我把书包里的东西都拿出来，还是没找到。我想，可能是放在出租车上了。幸好我还留着出租车的发票，就借邻居的手机给出租车公司打了电话。半个小时以后，司机把手机送回来了。我非常感谢他，可是他说这是他应该做的。",
+  "en": "Last night when I got home, I suddenly noticed my phone was gone. I took everything out of my backpack and still couldn't find it. I figured I'd probably left it in the taxi. Luckily I had kept the taxi receipt, so I borrowed my neighbor's phone and called the taxi company. Half an hour later, the driver brought my phone back. I thanked him warmly, but he said it was only what he should do.",
+  "qs": [
+   {
+    "q": "手机可能放在哪儿了？",
+    "o": [
+     "出租车上",
+     "书包里",
+     "邻居家"
+    ]
+   },
+   {
+    "q": "我用谁的手机打了电话？",
+    "o": [
+     "邻居的",
+     "司机的",
+     "朋友的"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "exercise",
+  "lv": 3,
+  "title": "锻炼身体",
+  "en_title": "Getting exercise",
+  "text": "我以前很少运动，工作忙的时候，常常一整天都坐在电脑前。去年检查身体的时候，医生说我应该多锻炼。从那以后，我每天早上六点半起床，先去公园跑二十分钟，然后再吃早饭。刚开始我觉得很累，但是现在已经习惯了。我的身体越来越好，上班的时候也更有精神了。",
+  "en": "I used to get very little exercise; when work was busy I'd often sit at the computer all day. At my checkup last year, the doctor said I should exercise more. Since then I've gotten up at 6:30 every morning, gone to the park for a twenty-minute run, and only then had breakfast. At first I felt exhausted, but now I'm used to it. My health keeps getting better, and I have more energy at work too.",
+  "qs": [
+   {
+    "q": "医生让我做什么？",
+    "o": [
+     "多锻炼",
+     "少吃早饭",
+     "多休息"
+    ]
+   },
+   {
+    "q": "我每天早上先做什么？",
+    "o": [
+     "去公园跑步",
+     "吃早饭",
+     "坐在电脑前"
     ]
    }
   ]

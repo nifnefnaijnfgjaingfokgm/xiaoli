@@ -1,0 +1,16 @@
+[
+"./",
+"data/grammar.json",
+"data/texts.json",
+"data/words.json",
+"icon.svg",
+"index.html",
+"js/app.js",
+"js/store.js",
+"js/zh.js",
+"manifest.webmanifest",
+"style.css",
+"sw.js",
+"vendor/ARPHICPL.TXT",
+"vendor/hanzi-writer.min.js"
+]

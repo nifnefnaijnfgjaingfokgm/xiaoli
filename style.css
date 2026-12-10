@@ -75,3 +75,19 @@ table.words tr.known td:first-child::after{content:" ✓";color:var(--good);font
 .ranks span{border:1px solid var(--line);border-radius:1em;padding:.05rem .6rem;font-size:.85rem}
 .ranks span.on{border-color:var(--acc);background:rgba(200,55,45,.1);font-weight:600}
 .text ruby{margin:0 .1em}.text rt{padding:0 .05em}
+.bars{display:flex;align-items:flex-end;gap:3px;height:110px;padding:.4rem;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.bars div{flex:1;height:100%;display:flex;align-items:flex-end}
+.bars i{display:block;width:100%;background:var(--acc);border-radius:3px 3px 0 0;min-height:1px}
+.grid.stats{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.grid.stats .card{margin:0;text-align:center}
+.grid.stats b{font-size:1.6rem;display:block}
+.grid.stats small{color:var(--muted);font-size:.8rem}
+.settings label{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.35rem 0}
+.settings input[type=number]{width:5rem;font:inherit;padding:.3rem;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+select{font:inherit;padding:.3rem;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.built{min-height:2.6rem;font-size:1.5rem;padding:.3rem 0;border-bottom:2px dashed var(--line);margin-bottom:.6rem}
+.built span{margin-right:.15rem}
+.choices.col{display:flex;flex-direction:column;align-items:stretch}
+.pattern{font-size:1.2rem}
+.micout{flex-basis:100%}
+#tiles{display:flex;flex-wrap:wrap}#tiles button{font-size:1.2rem}

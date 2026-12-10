@@ -1,4 +1,4 @@
-import { S, save, reset, grade, preview, isDue, newToday, noteNew } from './store.js';
+import { S, save, reset, replaceAll, grade, undo, canUndo, preview, isDue, isQueuedNew, isLearned, newToday, stats } from './store.js';
 import { esc, colorPy, colorHz, syllables, toneOf, plain, mark, pyMatches, makeDict, segment, addWords, voiceReady, say, hasVoice, loadWriter } from './zh.js';
 
 const app = document.getElementById('app');
@@ -9,19 +9,59 @@ const lvName = l => l === 7 ? 'HSK 7–9' : 'HSK ' + l;
 // Carp → dragon: ranks by the number of words learned (reviewed at least once into a day or more).
 const RANKS = [[0, '鱼苗', 'Fry'], [50, '小鲤', 'Little carp'], [150, '红鲤', 'Red carp'], [300, '金鲤', 'Golden carp'],
   [600, '逆流', 'Upstream swimmer'], [1200, '龙门', 'At the Dragon Gate'], [2500, '龙', 'Dragon']];
-const learnedCount = () => Object.values(S.cards).filter(c => c.ivl >= 1).length;
+const learnedCount = () => Object.entries(S.cards).filter(([k, c]) => k.startsWith('w:') && isLearned(c)).length;
 const rankOf = n => { let r = 0; RANKS.forEach((x, i) => { if (n >= x[0]) r = i; }); return r; };
 
 // ---- data ----
-let rows, dict, texts;
+let rows, dict, texts, grammar, G, charT;
 const loadData = () => Promise.all([
   fetch('data/words.json').then(r => r.json()),
-  fetch('data/texts.json').then(r => r.json())
-]).then(([w, t]) => { rows = w; dict = makeDict(w); texts = t; });
+  fetch('data/texts.json').then(r => r.json()),
+  fetch('data/grammar.json').then(r => r.json())
+]).then(([w, t, g]) => {
+  rows = w; dict = makeDict(w); texts = t; grammar = g;
+  // Grammar example sentences, by their Chinese text, for review cards.
+  G = new Map(); for (const l of g) for (const [zh, en] of l.ex) G.set(zh, { zh, en, lesson: l });
+  // Character-by-character traditional forms, for text that isn't a whole dictionary word.
+  // Each character takes its most common traditional form across all words (so 家 stays 家, not the rarer 傢).
+  const counts = new Map();
+  for (const r of w) { const a = [...r[0]], b = [...(r[1] || r[0])]; if (a.length === b.length) a.forEach((c, i) => { const m = counts.get(c) || counts.set(c, new Map()).get(c); m.set(b[i], (m.get(b[i]) || 0) + 1); }); }
+  charT = new Map();
+  for (const [c, m] of counts) { const best = [...m].sort((x, y) => y[1] - x[1])[0][0]; if (best !== c) charT.set(c, best); }
+});
+// Shown form: simplified, or traditional when that setting is on.
+const hz = w => !S.trad ? w : ([...w].length > 1 && W(w)?.t) || [...w].map(c => charT.get(c) || c).join('');
+// Speech recognition, where the browser has it (Chrome, Edge, Safari).
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micBtn = text => SR ? `<button class="say" data-mic="${esc(text)}" title="Say it and check" aria-label="Say ${esc(text)} and check">🎤</button>` : '';
+const tl = str => [...str].filter(c => /[\u3400-\u9fff]/.test(c)).map(c => plain(dict.charPy.get(c) || c).replace(/[^a-zü]/g, ''));
+function lcs(a, b) { const m = Array(b.length + 1).fill(0); for (const x of a) { let prev = 0; for (let j = 1; j <= b.length; j++) { const t = m[j]; m[j] = x === b[j - 1] ? prev + 1 : Math.max(m[j], m[j - 1]); prev = t; } } return m[b.length]; }
+function speakCheck(target, out) {
+  const r = new SR(); r.lang = 'zh-CN'; r.maxAlternatives = 5; r.interimResults = false;
+  out.innerHTML = '<p class="muted">Listening… say it now.</p>';
+  const want = tl(target);
+  r.onresult = e => {
+    const alts = [...e.results[0]].map(a => a.transcript);
+    const scored = alts.map(a => [a, lcs(tl(a), want) / Math.max(want.length, tl(a).length, 1)]).sort((x, y) => y[1] - x[1]);
+    const [heard, sc] = scored[0];
+    out.innerHTML = `<p class="${sc > 0.99 ? 'ok' : 'no'}">${sc > 0.99 ? '✓ Clear: ' : sc >= 0.6 ? 'Close. Heard: ' : 'Not matched. Heard: '}<span lang="zh-CN">${esc(heard)}</span></p>
+      <p class="note">This checks the syllables it heard, not your tones; compare with 🔊.</p>`;
+  };
+  r.onerror = e => { out.innerHTML = `<p class="no">${e.error === 'not-allowed' ? 'Microphone access is blocked for this site.' : e.error === 'no-speech' ? "Didn't hear anything. Try again." : e.error === 'network' ? 'Speech recognition needs a connection.' : 'Speech recognition stopped (' + esc(e.error) + ').'}</p>`; };
+  try { r.start(); } catch { out.innerHTML = '<p class="no">Speech recognition is busy; try again.</p>'; }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-mic]'); if (!b) return;
+  let out = b.parentElement.querySelector('.micout');
+  if (!out) { out = document.createElement('div'); out.className = 'micout'; b.parentElement.append(out); }
+  speakCheck(b.dataset.mic, out);
+});
 const W = w => dict.byWord.get(w);
 const id = w => 'w:' + w;
-const dueWords = () => Object.keys(S.cards).filter(k => isDue(k)).map(k => k.slice(2));
-function updateDue() { const n = dueWords().length, el = $('#due'); el.hidden = !n; el.textContent = n; }
+const known = k => k.startsWith('g:') ? G.has(k.slice(2)) : W(k.slice(2));
+const dueIds = () => Object.keys(S.cards).filter(k => isDue(k) && known(k));
+const newCard = () => ({ reps: 0, lapses: 0, due: Date.now() });
+function updateDue() { const n = dueIds().length, el = $('#due'); el.hidden = !n; el.textContent = n; }
 
 const sayBtn = text => hasVoice() ? `<button class="say" data-say="${esc(text)}" title="Listen" aria-label="Listen to ${esc(text)}">🔊</button>` : '';
 document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) say(b.dataset.say); });
@@ -32,11 +72,11 @@ const pages = {};
 
 pages[''] = () => {
   const n = learnedCount(), r = rankOf(n), next = RANKS[r + 1];
-  const due = dueWords().length, left = Math.max(0, S.newPerDay - newToday());
+  const due = dueIds().length, left = Math.max(0, S.newPerDay - newToday());
   const top = RANKS[RANKS.length - 1][0];
   const fishPos = Math.min(92, 6 + 86 * Math.log1p(n) / Math.log1p(top));
   const tiles = LEVELS.map(l => {
-    const ws = rows.filter(x => x[4] === l), k = ws.filter(x => S.cards[id(x[0])]?.ivl >= 1).length;
+    const ws = rows.filter(x => x[4] === l), k = ws.filter(x => isLearned(S.cards[id(x[0])])).length;
     return `<a class="tile" href="#/hsk/${l}"><b>${lvName(l)}</b><small>${ws.length} words · ${k} learned</small><div class="bar"><i style="width:${(100 * k / ws.length).toFixed(1)}%"></i></div></a>`;
   }).join('');
   return `<section class="card hero">
@@ -45,7 +85,8 @@ pages[''] = () => {
     <p>A carp that leaps the Dragon Gate becomes a dragon (<span lang="zh-CN">鲤鱼跃龙门</span>). Learn words, tones and characters, and swim up the waterfall.</p>
     <p><b>Rank:</b> <span lang="zh-CN">${RANKS[r][1]}</span> ${RANKS[r][2]} · ${n} words learned${next ? ` · ${next[0] - n} more to <span lang="zh-CN">${next[1]}</span> ${next[2]}` : ''}</p>
     <div class="row"><a class="btn pri" href="#/review">${due ? `Review ${due} due` : left ? `Learn new words (${lvName(S.level)})` : 'Review'}</a>
-    <a class="btn" href="#/tones">Tone drill</a><a class="btn" href="#/read">Read</a></div></div></section>
+    <a class="btn" href="#/grammar">Grammar</a><a class="btn" href="#/read">Read</a><a class="btn" href="#/tones">Tone drill</a></div>
+    ${!Object.keys(S.cards).length && !S.placed ? '<p class="note">Not a beginner? <a href="#/placement">Take the 3-minute placement test</a> to start at the right level.</p>' : ''}</div></section>
     <form id="sf" class="row"><input type="search" id="sq" placeholder="Search: 你好, nihao, ni3hao3 or hello" autocomplete="off" style="flex:1"><button>Search</button></form>
     <div id="sres"></div>
     <h2>Word lists (HSK 3.0)</h2><div class="grid">${tiles}</div>
@@ -63,7 +104,7 @@ pages[''].after = () => {
 };
 
 function wordTable(list) {
-  return `<table class="words">${list.map(e => `<tr class="${S.cards[id(e.s)]?.ivl >= 1 ? 'known' : ''}"><td lang="zh-CN"><a href="#/w/${encodeURIComponent(e.s)}">${colorHz(e.s, e.py)}</a></td><td>${colorPy(e.py)}</td><td>${esc(e.m)}</td><td class="tag">${e.lv ? lvName(e.lv) : ''}</td></tr>`).join('')}</table>`;
+  return `<table class="words">${list.map(e => `<tr class="${isLearned(S.cards[id(e.s)]) ? 'known' : ''}"><td lang="zh-CN"><a href="#/w/${encodeURIComponent(e.s)}">${colorHz(hz(e.s), e.py)}</a></td><td>${colorPy(e.py)}</td><td>${esc(e.m)}</td><td class="tag">${e.lv ? lvName(e.lv) : ''}</td></tr>`).join('')}</table>`;
 }
 
 pages.hsk = ([l]) => {
@@ -80,24 +121,24 @@ pages.w = ([w]) => {
   if (!e) return `<h1 lang="zh-CN">${esc(w)}</h1><p class="muted">Not in the HSK word list.</p>`;
   const contains = [...e.s].length === 1 ? rows.filter(r => r[0] !== e.s && r[0].includes(e.s)).slice(0, 12).map(r => W(r[0])) : [];
   const card = S.cards[id(e.s)];
-  return `<div class="card"><div class="big" lang="zh-CN">${colorHz(e.s, e.py)} ${sayBtn(e.s)}</div>
+  return `<div class="card"><div class="big" lang="zh-CN">${colorHz(hz(e.s), e.py)} ${sayBtn(e.s)} ${micBtn(e.s)}</div>
     <div class="py">${colorPy(e.py)}</div><p>${esc(e.m)}</p>
     ${e.other.length ? `<p class="note">Other readings: ${e.other.map(esc).join(' · ')}</p>` : ''}
-    <p class="tag">${e.lv ? lvName(e.lv) + ' (HSK 3.0)' : 'Not in HSK 3.0'}${e.ol ? ` · HSK ${e.ol} (2.0)` : ''}${e.t ? ` · traditional <span lang="zh-TW">${esc(e.t)}</span>` : ''}</p>
-    <div class="row">${card ? `<span class="muted">In your reviews${card.ivl >= 1 ? ', learned' : ''}.</span>` : `<button id="add">Add to my reviews</button>`} ${flagButton('Word ' + e.s)}</div></div>
+    <p class="tag">${e.lv ? lvName(e.lv) + ' (HSK 3.0)' : 'Not in HSK 3.0'}${e.ol ? ` · HSK ${e.ol} (2.0)` : ''}${e.t && e.t !== e.s ? ` · ${S.trad ? 'simplified' : 'traditional'} <span lang="zh">${esc(S.trad ? e.s : e.t)}</span>` : ''}</p>
+    <div class="row">${card ? `<span class="muted">In your reviews${isLearned(card) ? ', learned' : ''}.</span>` : `<button id="add">Add to my reviews</button>`} ${flagButton('Word ' + e.s)}</div></div>
     <h2>Stroke order</h2>
-    <div class="chars">${[...e.s].map((c, i) => `<div class="hz"><div class="box" id="hz${i}" lang="zh-CN"></div><div class="row" style="justify-content:center;margin-top:.3rem"><button data-anim="${i}">Play</button><button data-quiz="${i}">Write it</button></div></div>`).join('')}</div>
+    <div class="chars">${[...hz(e.s)].map((c, i) => `<div class="hz"><div class="box" id="hz${i}" lang="zh-CN"></div><div class="row" style="justify-content:center;margin-top:.3rem"><button data-anim="${i}">Play</button><button data-quiz="${i}">Write it</button></div></div>`).join('')}</div>
     <p class="note" id="hzmsg">Stroke data loads from the Hanzi Writer project the first time you open a character.</p>
     ${contains.length ? `<h2>Words with ${esc(e.s)}</h2>${wordTable(contains)}` : ''}`;
 };
 pages.w.after = async ([w]) => {
   w = decodeURIComponent(w || ''); const e = W(w); if (!e) return;
   const add = $('#add');
-  if (add) add.onclick = () => { S.cards[id(e.s)] = { ivl: 0, ease: 2.5, reps: 0, lapses: 0, due: Date.now() }; save(); updateDue(); show(); };
+  if (add) add.onclick = () => { S.cards[id(e.s)] = newCard(); save(); updateDue(); show(); };
   let HW;
   try { HW = await loadWriter(); } catch { $('#hzmsg').textContent = 'The stroke-order tool failed to load.'; return; }
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-  const writers = [...e.s].map((c, i) => HW.create('hz' + i, c, {
+  const writers = [...hz(e.s)].map((c, i) => HW.create('hz' + i, c, {
     width: 150, height: 150, padding: 8, showOutline: true, strokeAnimationSpeed: 1.2, delayBetweenStrokes: 220,
     strokeColor: dark ? '#ece6da' : '#2a1d17', outlineColor: dark ? '#2a3652' : '#e8dcc4', radicalColor: '#c8372d',
     onLoadCharDataError: () => { $('#hzmsg').textContent = `No stroke data for ${c}, or you're offline.`; }
@@ -111,56 +152,226 @@ pages.w.after = async ([w]) => {
 };
 
 // ---- review ----
+// Card ids: w:WORD (see the characters, recall sound and meaning), p:WORD (see the meaning, produce the word),
+// g:SENTENCE (see the English, produce a grammar example sentence).
 let session = null;
+const lvOf = k => k.startsWith('g:') ? G.get(k.slice(2))?.lesson.lv : W(k.slice(2))?.lv;
 function buildQueue(l) {
-  const now = Date.now();
-  const due = Object.keys(S.cards).filter(k => isDue(k, now) && (!l || W(k.slice(2))?.lv === l)).sort((a, b) => S.cards[a].due - S.cards[b].due).map(k => k.slice(2));
-  const fresh = rows.filter(r => !S.cards[id(r[0])] && (l ? r[4] === l : r[4] >= 1 && r[4] <= S.level)).map(r => r[0]);
-  const take = Math.max(0, S.newPerDay - newToday());
-  return [...due, ...fresh.slice(0, take)];
+  const now = Date.now(), ok = k => !l || lvOf(k) === l;
+  const ids = Object.keys(S.cards).filter(k => known(k) && ok(k));
+  const due = ids.filter(k => isDue(k, now)).sort((a, b) => S.cards[a].due - S.cards[b].due);
+  const room = Math.max(0, S.newPerDay - newToday());
+  const queued = ids.filter(isQueuedNew);
+  // Once a word is learned by sight, it comes back the other way: English → Chinese.
+  const prod = S.produce ? rows.filter(r => isLearned(S.cards[id(r[0])]) && !S.cards['p:' + r[0]] && ok(id(r[0]))).map(r => 'p:' + r[0]) : [];
+  const fresh = rows.filter(r => !S.cards[id(r[0])] && (l ? r[4] === l : r[4] >= 1 && r[4] <= S.level)).map(r => id(r[0]));
+  return [...due, ...[...queued, ...prod.slice(0, Math.ceil(room / 3)), ...fresh].slice(0, room)];
 }
+function requeue() {
+  const soon = Date.now() + 20 * 6e4;
+  const back = Object.keys(S.cards).filter(k => S.cards[k].step != null && S.cards[k].due <= soon && !session.queue.includes(k) && known(k) && (!session.l || lvOf(k) === session.l));
+  back.sort((a, b) => S.cards[a].due - S.cards[b].due);
+  session.queue.push(...back);
+}
+const shortMeaning = m => { const parts = m.split(/;\s*/); let out = ''; for (const p of parts) { if (out && (out + '; ' + p).length > 70) break; out += (out ? '; ' : '') + p; } return out; };
+function rubySentence(text) { return segment(text, dict).map(x => x.py ? `<span class="w">${rubyWord(hz(x.text), x.py)}</span>` : esc(x.text)).join(''); }
 pages.review = ([kind, l]) => {
   l = kind === 'hsk' ? Number(l) : 0;
-  if (!session || session.l !== l) session = { l, queue: buildQueue(l) };
-  const w = session.queue[0];
-  if (!w) {
-    session = null;
-    const nextDue = Object.values(S.cards).map(x => x.due).filter(d => d > Date.now()).sort((a, b) => a - b)[0];
+  if (!session || session.l !== l) session = { l, queue: buildQueue(l), done: 0 };
+  const k = session.queue[0];
+  if (!k) {
+    const nextDue = Object.values(S.cards).filter(c => c.reps).map(x => x.due).filter(d => d > Date.now()).sort((a, b) => a - b)[0];
     const left = Math.max(0, S.newPerDay - newToday());
-    return `<h1>All done</h1><div class="card"><p>Nothing left to review${l ? ' in ' + lvName(l) : ''} right now.${left ? '' : ' You have learned today\'s new words; raise the daily number in About if you want more.'}</p>
+    return `<h1>All done</h1><div class="card"><p>Nothing left to review${l ? ' in ' + lvName(l) : ''} right now.${session.done ? ` You answered ${session.done} this session.` : ''}${left ? '' : ' You have had today\'s new cards; raise the daily number in About if you want more.'}</p>
       ${nextDue ? `<p class="muted">Next review: ${new Date(nextDue).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.</p>` : ''}
-      <div class="row"><a class="btn pri" href="#/read">Read a text</a><a class="btn" href="#/tones">Tone drill</a></div></div>`;
+      <div class="row"><a class="btn pri" href="#/read">Read a text</a><a class="btn" href="#/grammar">Grammar</a><a class="btn" href="#/stats">Stats</a>${canUndo() ? '<button id="undo">Undo last answer</button>' : ''}</div></div>`;
   }
-  const e = W(w), p = preview(id(w)), isNew = !S.cards[id(w)];
-  return `<p class="tag">${l ? lvName(l) : 'Review'} · ${session.queue.length} left${isNew ? ' · <b>new word</b>' : ''}</p>
-    <div class="card"><div class="front"><div class="big" lang="zh-CN">${esc(e.s)}</div></div>
-    <form id="pyf" class="row"><input type="text" id="pyin" placeholder="Type the pinyin (optional): ni3 hao3 or nǐ hǎo" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="pri" id="reveal">Show answer</button></form>
-    <div id="ans" class="ans" hidden><div id="check"></div><div class="py">${colorPy(e.py)} ${sayBtn(e.s)}</div><p>${esc(e.m)}</p>
-      <p class="tag"><a href="#/w/${encodeURIComponent(e.s)}">Strokes and related words</a></p>
-      <div class="grades"><button class="again" data-g="0">Again<small>${p[0]}</small></button><button data-g="1">Hard<small>${p[1]}</small></button>
-      <button class="pri" data-g="2">Good<small>${p[2]}</small></button><button data-g="3">Easy<small>${p[3]}</small></button></div>
+  const kind2 = k.slice(0, 2), key = k.slice(2), p = preview(k), isNew = !S.cards[k]?.reps;
+  const grades = `<div class="grades"><button class="again" data-g="1">Again<small>${p[0]}</small></button><button data-g="2">Hard<small>${p[1]}</small></button>
+      <button class="pri" data-g="3">Good<small>${p[2]}</small></button><button data-g="4">Easy<small>${p[3]}</small></button></div>`;
+  const head = `<p class="tag">${l ? lvName(l) : 'Review'} · ${session.queue.length} left${isNew ? ' · <b>new</b>' : ''} · ${kind2 === 'w:' ? 'read it' : kind2 === 'p:' ? 'say it in Chinese' : 'grammar'}</p>`;
+  const undoBtn = canUndo() ? '<button type="button" id="undo">Undo</button>' : '';
+  if (kind2 === 'g:') {
+    const g = G.get(key);
+    return head + `<div class="card"><p class="muted">Say or write this in Chinese:</p><p class="q" style="font-size:1.25rem">${esc(g.en)}</p>
+      <p class="tag">Pattern: <span lang="zh-CN">${esc(g.lesson.p)}</span></p>
+      <form id="pyf"><input type="text" id="pyin" placeholder="Characters or pinyin (optional)" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%"><div class="row" style="margin-top:.5rem"><button class="pri" id="reveal">Show answer</button>${micBtn(g.zh)}${undoBtn}</div></form>
+      <div id="ans" class="ans" hidden><div id="check"></div><div class="text" lang="zh-CN" style="font-size:1.5rem">${rubySentence(g.zh)} ${sayBtn(g.zh)}</div>
+      <p class="tag">From <a href="#/grammar/${g.lesson.id}">${esc(g.lesson.t)}</a></p>${grades}
+      <div class="row" style="justify-content:center;margin-top:.4rem">${flagButton('Sentence ' + g.zh)}</div></div></div>
+      <p class="note">Keys: Enter shows the answer, 1–4 grade it, U undoes.</p>`;
+  }
+  const e = W(key);
+  if (kind2 === 'p:') {
+    const n = [...e.s].length;
+    return head + `<div class="card"><p class="muted">What's the Chinese word?</p><p class="q" style="font-size:1.25rem">${esc(shortMeaning(e.m))}</p>
+      <p class="tag">${n} character${n > 1 ? 's' : ''} · ${e.lv ? lvName(e.lv) : ''}</p>
+      <form id="pyf" class="row"><input type="text" id="pyin" placeholder="Type the pinyin: ni3 hao3 or nǐ hǎo (optional)" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="pri" id="reveal">Show answer</button>${undoBtn}</form>
+      <div id="ans" class="ans" hidden><div id="check"></div><div class="big" lang="zh-CN">${colorHz(hz(e.s), e.py)}</div><div class="py">${colorPy(e.py)} ${sayBtn(e.s)} ${micBtn(e.s)}</div><p>${esc(e.m)}</p>
+      <p class="tag"><a href="#/w/${encodeURIComponent(e.s)}">Strokes and related words</a></p>${grades}
       <div class="row" style="justify-content:center;margin-top:.4rem">${flagButton('Word ' + e.s)}</div></div></div>
-    <p class="note">Keys: Enter shows the answer, 1–4 grade it.</p>`;
+      <p class="note">Keys: Enter shows the answer, 1–4 grade it, U undoes.</p>`;
+  }
+  return head + `<div class="card"><div class="front"><div class="big" lang="zh-CN">${esc(hz(e.s))}</div></div>
+    <form id="pyf" class="row"><input type="text" id="pyin" placeholder="Type the pinyin (optional): ni3 hao3 or nǐ hǎo" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button class="pri" id="reveal">Show answer</button>${undoBtn}</form>
+    <div id="ans" class="ans" hidden><div id="check"></div><div class="py">${colorPy(e.py)} ${sayBtn(e.s)} ${micBtn(e.s)}</div><p>${esc(e.m)}</p>
+      <p class="tag"><a href="#/w/${encodeURIComponent(e.s)}">Strokes and related words</a></p>${grades}
+      <div class="row" style="justify-content:center;margin-top:.4rem">${flagButton('Word ' + e.s)}</div></div></div>
+    <p class="note">Keys: Enter shows the answer, 1–4 grade it, U undoes.</p>`;
 };
 pages.review.after = () => {
-  const w = session?.queue[0]; if (!w) return;
-  const e = W(w);
-  $('#pyin').focus();
-  const reveal = () => {
-    const v = $('#pyin').value.trim();
-    if (v) $('#check').innerHTML = pyMatches(v, e.py) ? '<p class="ok">✓ Right, tones too</p>' : pyMatches(v, e.py, false) ? '<p class="no">Right sounds, check the tones</p>' : '<p class="no">Not quite</p>';
-    $('#ans').hidden = false; $('#reveal').hidden = true; $('#pyin').disabled = true;
-    say(e.s);
-  };
-  $('#pyf').onsubmit = ev => { ev.preventDefault(); reveal(); };
-  const doGrade = g => {
-    if (!S.cards[id(w)]) noteNew();
-    grade(id(w), g); session.queue.shift();
-    if (g === 0) session.queue.push(w);
+  const doUndo = () => {
+    const k = undo(); if (!k) return;
+    session.queue = session.queue.filter(x => x !== k); session.queue.unshift(k); session.done = Math.max(0, session.done - 1);
     updateDue(); show();
   };
+  const u = $('#undo'); if (u) u.onclick = doUndo;
+  const k = session?.queue[0];
+  if (!k) { keyHandler = ev => { if (ev.key === 'u' && canUndo()) doUndo(); }; return; }
+  const kind = k.slice(0, 2), key = k.slice(2);
+  $('#pyin').focus();
+  const reveal = () => {
+    const v = $('#pyin').value.trim(), chk = $('#check');
+    if (v && kind === 'g:') {
+      const strip = s => s.replace(/[\s，。！？、,.!?“”"]/g, '');
+      const target = G.get(key).zh;
+      chk.innerHTML = strip(v) === strip(target) || strip(v) === strip(hz(target)) ? '<p class="ok">✓ Exactly right</p>'
+        : /[㐀-鿿]/.test(v) ? `<p class="no">Compare with the answer below. Matching characters: ${lcs([...strip(v)], [...strip(target)])} of ${[...strip(target)].length}</p>`
+        : tl(target).join('') === plain(v.toLowerCase()).replace(/[^a-zü]/g, '').replace(/v/g, 'ü') ? '<p class="ok">✓ Right sounds</p>' : '<p class="no">Compare with the answer below.</p>';
+    } else if (v) {
+      const e = W(key);
+      chk.innerHTML = /[㐀-鿿]/.test(v) ? (v === e.s || v === e.t ? '<p class="ok">✓ Right</p>' : '<p class="no">Not this word</p>')
+        : pyMatches(v, e.py) ? '<p class="ok">✓ Right, tones too</p>' : pyMatches(v, e.py, false) ? '<p class="no">Right sounds, check the tones</p>' : '<p class="no">Not quite</p>';
+    }
+    $('#ans').hidden = false; $('#reveal').hidden = true; $('#pyin').disabled = true;
+    say(kind === 'g:' ? G.get(key).zh : key);
+  };
+  $('#pyf').onsubmit = ev => { ev.preventDefault(); reveal(); };
+  const doGrade = g => { grade(k, g); session.queue.shift(); session.done++; requeue(); updateDue(); show(); };
   app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => doGrade(Number(b.dataset.g)));
-  keyHandler = ev => { if (!$('#ans').hidden && /^[1-4]$/.test(ev.key) && ev.target.tagName !== 'INPUT') doGrade(Number(ev.key) - 1); };
+  keyHandler = ev => {
+    if (ev.target.tagName === 'INPUT') return;
+    if (ev.key === 'u' && canUndo()) return doUndo();
+    if (!$('#ans').hidden && /^[1-4]$/.test(ev.key)) doGrade(Number(ev.key));
+  };
+};
+
+// ---- grammar ----
+pages.grammar = ([gid]) => {
+  if (!gid) return `<h1>Grammar</h1><p class="muted">${grammar.length} short lessons on the core patterns of HSK 1–3, each with example sentences you can hear, rebuild and add to your reviews.</p>` +
+    [1, 2, 3].map(l => `<h2>${lvName(l)}</h2><div class="grid">${grammar.filter(g => g.lv === l).map(g => {
+      const n = g.ex.filter(([zh]) => S.cards['g:' + zh]).length;
+      return `<a class="tile" href="#/grammar/${g.id}"><b>${esc(g.t)}</b><small lang="zh-CN">${esc(g.p)}</small>${n ? `<small>✓ in reviews</small>` : ''}</a>`;
+    }).join('')}</div>`).join('');
+  const g = grammar.find(x => x.id === gid); if (!g) return notFound();
+  const i = grammar.indexOf(g), prev = grammar[i - 1], next = grammar[i + 1];
+  const added = g.ex.every(([zh]) => S.cards['g:' + zh]);
+  return `<p class="tag">${lvName(g.lv)} · <a href="#/grammar">all grammar</a></p><h1>${esc(g.t)}</h1>
+    <div class="card"><p class="pattern" lang="zh-CN"><b>${esc(g.p)}</b></p><p>${esc(g.n)}</p></div>
+    <h2>Examples</h2>${g.ex.map(([zh, en]) => `<div class="card"><div class="text${S.hidePy ? ' nopy' : ''}" lang="zh-CN" style="font-size:1.4rem">${rubySentence(zh)} ${sayBtn(zh)} ${micBtn(zh)}</div><p>${esc(en)}</p></div>`).join('')}
+    <h2>Build the sentence</h2><p class="muted" id="bhint"></p><div class="card"><div id="built" class="built" lang="zh-CN"></div><div id="tiles" class="choices" lang="zh-CN"></div><div class="row" style="margin-top:.5rem"><button id="bclear">Start over</button><button id="bnext">Another sentence</button></div><div id="bfb"></div></div>
+    <div class="row" style="margin-top:1rem">${added ? '<span class="muted">✓ These examples are in your reviews.</span>' : '<button class="pri" id="gadd">Add the examples to my reviews</button>'}${flagButton('Grammar ' + g.id)}</div>
+    <p class="row" style="justify-content:space-between;margin-top:1.4rem"><span>${prev ? `<a href="#/grammar/${prev.id}">← ${esc(prev.t)}</a>` : ''}</span><span>${next ? `<a href="#/grammar/${next.id}">${esc(next.t)} →</a>` : ''}</span></p>`;
+};
+pages.grammar.after = ([gid]) => {
+  const g = grammar.find(x => x.id === gid); if (!g) return;
+  const add = $('#gadd'); if (add) add.onclick = () => { for (const [zh] of g.ex) S.cards['g:' + zh] ||= newCard(); save(); updateDue(); show(); };
+  let n = 0;
+  const builder = () => {
+    const [zh, en] = g.ex[n % g.ex.length];
+    const parts = segment(zh.replace(/[。！？]$/, ''), dict).map(x => x.text).filter(x => x.trim());
+    const order = parts.map((p, i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    let picked = [];
+    $('#bhint').textContent = `Tap the pieces in order: “${en}”`;
+    const draw = () => {
+      $('#built').innerHTML = picked.map(i => `<span>${esc(hz(parts[i]))}</span>`).join('') || '<span class="muted">…</span>';
+      $('#tiles').innerHTML = order.map(i => `<button data-p="${i}"${picked.includes(i) ? ' disabled' : ''}>${esc(hz(parts[i]))}</button>`).join('');
+      $('#tiles').querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+        picked.push(Number(b.dataset.p)); draw();
+        if (picked.length === parts.length) {
+          const ok = picked.map(i => parts[i]).join('') === parts.join('');
+          $('#bfb').innerHTML = ok ? `<p class="ok">✓ ${esc(hz(zh))}</p>` : `<p class="no">Not quite. The sentence is: <span lang="zh-CN">${esc(hz(zh))}</span></p>`;
+          if (ok) say(zh);
+        }
+      });
+    };
+    $('#bfb').innerHTML = ''; draw();
+    $('#bclear').onclick = () => { picked = []; $('#bfb').innerHTML = ''; draw(); };
+  };
+  $('#bnext').onclick = () => { n++; builder(); };
+  builder();
+};
+
+// ---- placement ----
+// Five words per level: pick the meaning. A level counts as passed with 4 or more right.
+let place = null;
+pages.placement = () => {
+  if (!place) {
+    place = { lv: 1, i: 0, right: 0, results: {} };
+  }
+  if (place.done) {
+    const passed = Object.entries(place.results).filter(([, r]) => r >= 4).map(([l]) => Number(l));
+    let start = 1; while (passed.includes(start)) start++;
+    start = Math.min(start, 7);
+    return `<h1>Placement result</h1><div class="card"><ul>${Object.entries(place.results).map(([l, r]) => `<li>${lvName(Number(l))}: ${r} of 5 ${r >= 4 ? '✓' : ''}</li>`).join('')}</ul>
+      <p>Suggested start: <b>${lvName(start)}</b>. New words will come from there and below, skipping ones you mark as known.</p>
+      <div class="row"><button class="pri" id="pset" data-l="${start}">Start at ${lvName(start)}</button><button id="pagain">Take it again</button></div></div>
+      <p class="note">Five words per level is a rough guide. You can change the level any time in About, and lower levels still appear in search and reading.</p>`;
+  }
+  if (!place.q || place.q.i !== place.i || place.q.lv !== place.lv) {
+    const pool = rows.filter(r => r[4] === place.lv && !/surname|variant/i.test(r[3]));
+    const pick = () => pool[Math.floor(Math.random() * pool.length)];
+    const w = pick(), opts = new Set([shortMeaning(w[3])]);
+    while (opts.size < 4) opts.add(shortMeaning(pick()[3]));
+    place.q = { i: place.i, lv: place.lv, w, right: shortMeaning(w[3]), opts: [...opts].sort(() => Math.random() - 0.5) };
+  }
+  const q = place.q;
+  return `<h1>Placement test</h1><p class="muted">${lvName(place.lv)} · word ${place.i + 1} of 5. Pick the meaning, or “I don't know” (guessing makes the result less useful).</p>
+    <div class="card front"><div class="big" lang="zh-CN">${esc(hz(q.w[0]))}</div>
+    <div class="choices col">${q.opts.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}<button data-o="">I don't know</button></div></div>`;
+};
+pages.placement.after = () => {
+  if (place.done) {
+    $('#pset').onclick = e => { S.level = Number(e.target.dataset.l); S.placed = 1; save(); place = null; location.hash = '#/'; };
+    $('#pagain').onclick = () => { place = null; show(); };
+    return;
+  }
+  app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+    if (b.dataset.o === place.q.right) place.right++;
+    place.i++;
+    if (place.i === 5) {
+      place.results[place.lv] = place.right;
+      if (place.right < 4 || place.lv === 6) place.done = true;
+      else { place.lv++; place.i = 0; place.right = 0; }
+    }
+    show();
+  });
+};
+
+// ---- stats ----
+pages.stats = () => {
+  const s = stats(), max = Math.max(1, ...Object.values(s.per)), fmax = Math.max(1, ...s.forecast);
+  const bars = (vals, top, labels) => `<div class="bars">${vals.map((v, i) => `<div title="${labels[i]}: ${v}"><i style="height:${(100 * v / top).toFixed(0)}%"></i></div>`).join('')}</div>`;
+  const kinds = { 'w:': 'Reading (characters → meaning)', 'p:': 'Recall (English → Chinese)', 'g:': 'Grammar sentences' };
+  const byKind = Object.entries(kinds).map(([p, name]) => {
+    const cs = Object.entries(S.cards).filter(([k, c]) => k.startsWith(p) && c.reps);
+    return `<tr><td>${name}</td><td>${cs.length} started</td><td>${cs.filter(([, c]) => isLearned(c)).length} learned</td><td>${cs.filter(([, c]) => c.ivl >= 21).length} mature</td></tr>`;
+  }).join('');
+  const lv = LEVELS.map(l => { const ws = rows.filter(x => x[4] === l), k = ws.filter(x => isLearned(S.cards[id(x[0])])).length;
+    return `<tr><td>${lvName(l)}</td><td style="width:50%"><div class="bar"><i style="width:${(100 * k / ws.length).toFixed(1)}%"></i></div></td><td class="tag">${k}/${ws.length}</td></tr>`; }).join('');
+  return `<h1>Stats</h1>
+    <div class="grid stats">
+      <div class="card"><b>${learnedCount()}</b><small>words learned</small></div>
+      <div class="card"><b>${s.retention == null ? '–' : Math.round(100 * s.retention) + '%'}</b><small>recalled in reviews, last 30 days (target ${Math.round(100 * S.retention)}%)</small></div>
+      <div class="card"><b>${s.streak}</b><small>day streak</small></div>
+      <div class="card"><b>${s.reviews30}</b><small>reviews in 30 days</small></div>
+      <div class="card"><b>${Object.keys(S.read).length}</b><small>texts read</small></div>
+    </div>
+    <h2>Reviews per day, last 30 days</h2>${bars(s.days.map(d => s.per[d]), max, s.days)}
+    <h2>Coming due, next 14 days</h2>${bars(s.forecast, fmax, s.forecast.map((_, i) => i === 0 ? 'today' : 'in ' + i + ' d'))}
+    <p class="note">The first bar includes overdue cards.</p>
+    <h2>By card type</h2><table>${byKind}</table>
+    <h2>Words learned by level</h2><table>${lv}</table>`;
 };
 
 // ---- tone drill ----
@@ -220,17 +431,17 @@ function textDict(t) {
 pages.read = ([tid]) => {
   if (!tid) return `<h1>Read</h1><p class="muted">Short original texts by level. Tap any word for its meaning; pinyin can be hidden.</p>` +
     [1, 2, 3].map(l => `<h2>${lvName(l)}</h2><div class="grid">${texts.filter(t => t.lv === l).map(t =>
-      `<a class="tile" href="#/read/${t.id}"><b lang="zh-CN">${esc(t.title)}</b><small>${esc(t.en_title)}${S.read[t.id] ? ' · ✓ read' : ''}</small></a>`).join('')}</div>`).join('');
+      `<a class="tile" href="#/read/${t.id}"><b lang="zh-CN">${esc(hz(t.title))}</b><small>${esc(t.en_title)}${S.read[t.id] ? ' · ✓ read' : ''}</small></a>`).join('')}</div>`).join('');
   const t = texts.find(x => x.id === tid);
   if (!t) return notFound();
   const paras = t.text.split('\n').map(p => '<p>' + segment(p, textDict(t)).map(s => s.py
-    ? `<span class="w" data-w="${esc(s.text)}">${rubyWord(s.text, s.py)}</span>` : esc(s.text)).join('') + '</p>').join('');
+    ? `<span class="w" data-w="${esc(s.text)}">${rubyWord(hz(s.text), s.py)}</span>` : esc(s.text)).join('') + '</p>').join('');
   const qs = t.qs.map((q, i) => {
     const order = q.o.map((o, j) => j).sort(() => Math.random() - 0.5);
     return `<div class="card"><p lang="zh-CN"><b>${i + 1}.</b> ${esc(q.q)}</p><div class="choices">${order.map(j => `<button data-q="${i}" data-c="${j}" lang="zh-CN">${esc(q.o[j])}</button>`).join('')}</div></div>`;
   }).join('');
-  return `<p class="tag">${lvName(t.lv)} · <a href="#/read">all texts</a></p><h1 lang="zh-CN">${esc(t.title)} <small class="muted" lang="en">${esc(t.en_title)}</small></h1>
-    <div class="row"><label><input type="checkbox" id="pyon" ${S.hidePy ? '' : 'checked'}> Pinyin</label>${hasVoice() ? `<button id="readall">🔊 Listen</button>` : ''}<button id="entog">Show English</button></div>
+  return `<p class="tag">${lvName(t.lv)} · <a href="#/read">all texts</a></p><h1 lang="zh-CN">${esc(hz(t.title))} <small class="muted" lang="en">${esc(t.en_title)}</small></h1>
+    <div class="row"><label><input type="checkbox" id="pyon" ${S.hidePy ? '' : 'checked'}> Pinyin</label><label><input type="checkbox" id="trad" ${S.trad ? 'checked' : ''}> Traditional</label>${hasVoice() ? `<button id="readall">🔊 Listen</button>` : ''}<button id="entog">Show English</button></div>
     <div class="text${S.hidePy ? ' nopy' : ''}" id="txt" lang="zh-CN">${paras}</div>
     <div id="pop" class="pop" hidden></div>
     <div id="en" class="card" hidden>${t.en.split('\n').map(p => `<p>${esc(p)}</p>`).join('')}</div>
@@ -242,6 +453,7 @@ pages.read.after = ([tid]) => {
   if (!tid) return;
   const t = texts.find(x => x.id === tid); if (!t) return;
   $('#pyon').onchange = e => { S.hidePy = !e.target.checked; save(); $('#txt').classList.toggle('nopy', S.hidePy); };
+  $('#trad').onchange = e => { S.trad = e.target.checked; save(); show(); };
   $('#entog').onclick = e => { const en = $('#en'); en.hidden = !en.hidden; e.target.textContent = en.hidden ? 'Show English' : 'Hide English'; };
   const ra = $('#readall'); if (ra) ra.onclick = () => say(t.text.replace(/[AB]：/g, ''), 0.75);
   $('#txt').onclick = ev => {
@@ -249,11 +461,11 @@ pages.read.after = ([tid]) => {
     app.querySelectorAll('.w.sel').forEach(x => x.classList.remove('sel')); r.classList.add('sel');
     const w = r.dataset.w, e = textDict(t).byWord.get(w), pop = $('#pop');
     pop.hidden = false;
-    pop.innerHTML = e ? `<b lang="zh-CN" style="font-size:1.4rem">${colorHz(e.s, e.py)}</b> ${colorPy(e.py)} ${sayBtn(e.s)} <span class="tag">${e.lv ? lvName(e.lv) : ''}</span><br>${esc(e.m)}
+    pop.innerHTML = e ? `<b lang="zh-CN" style="font-size:1.4rem">${colorHz(hz(e.s), e.py)}</b> ${colorPy(e.py)} ${sayBtn(e.s)} ${micBtn(e.s)} <span class="tag">${e.lv ? lvName(e.lv) : ''}</span><br>${esc(e.m)}
       <div class="row" style="margin-top:.3rem">${W(e.s) ? `<a href="#/w/${encodeURIComponent(e.s)}">Strokes</a>` : '<span class="muted">Name</span>'}${!W(e.s) ? '' : S.cards[id(e.s)] ? '<span class="muted">In your reviews</span>' : `<button class="link" id="addw">Add to reviews</button>`}<button class="link" id="closep">Close</button></div>`
       : `<b lang="zh-CN">${esc(w)}</b> ${esc(dict.charPy.get(w) || '')} <button class="link" id="closep">Close</button>`;
     say(w);
-    const a = $('#addw'); if (a) a.onclick = () => { S.cards[id(w)] = { ivl: 0, ease: 2.5, reps: 0, lapses: 0, due: Date.now() }; save(); updateDue(); a.replaceWith(Object.assign(document.createElement('span'), { className: 'muted', textContent: 'Added' })); };
+    const a = $('#addw'); if (a) a.onclick = () => { S.cards[id(w)] = newCard(); save(); updateDue(); a.replaceWith(Object.assign(document.createElement('span'), { className: 'muted', textContent: 'Added' })); };
     $('#closep').onclick = () => { pop.hidden = true; r.classList.remove('sel'); };
   };
   app.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
@@ -271,30 +483,60 @@ pages.about = () => {
   <p>In the legend, a carp that leaps the Dragon Gate waterfall becomes a dragon (<span lang="zh-CN">鲤鱼跃龙门</span>). You start as a fry and climb rank by rank as you learn words.</p>
   <div class="ranks">${RANKS.map((x, i) => `<span class="${i === r ? 'on' : ''}"><span lang="zh-CN">${x[1]}</span> ${x[2]} · ${x[0]}</span>`).join('')}</div>
   <h2>Settings</h2>
-  <p>New words come from <select id="lvsel">${LEVELS.map(l => `<option value="${l}"${l === S.level ? ' selected' : ''}>${lvName(l)}</option>`).join('')}</select> and below, up to
-   <input type="number" id="npd" min="0" max="100" value="${S.newPerDay}" style="width:4.5rem"> a day.</p>
+  <div class="card settings">
+  <label>New words come from <select id="lvsel">${LEVELS.map(l => `<option value="${l}"${l === S.level ? ' selected' : ''}>${lvName(l)}</option>`).join('')}</select> and below (<a href="#/placement">placement test</a>)</label>
+  <label>New cards per day <input type="number" id="npd" min="0" max="100" value="${S.newPerDay}"></label>
+  <label><input type="checkbox" id="prod" ${S.produce ? 'checked' : ''}> Also practice learned words the other way (English → Chinese)</label>
+  <label><input type="checkbox" id="tradset" ${S.trad ? 'checked' : ''}> Show traditional characters (繁體)</label>
+  <label>Target recall <input type="range" id="ret" min="0.8" max="0.97" step="0.01" value="${S.retention}"> <span id="retv">${Math.round(S.retention * 100)}%</span></label>
+  <p class="note">Higher recall means more frequent reviews; 90% is a good balance.</p>
+  <label>Longest interval (days) <input type="number" id="maxivl" min="7" max="3650" value="${S.maxIvl}"></label>
+  </div>
+  <h2>How scheduling works</h2>
+  <p>Reviews use FSRS, the scheduler modern Anki uses: each card has a stability (how long until you'd likely forget it) and a difficulty, both updated from your answers. New cards step through 1 and 10 minutes before their first day-long interval.</p>
   <h2>Accuracy</h2>
   <p>Texts and questions were written for this site; word data comes from the sources below. No native-speaker teacher has reviewed them yet. If something looks wrong, use a <b>Flag</b> button. Flags stay in this browser; copy them below to send in.</p>
   <div>${S.flags.length ? `<ol>${S.flags.map(f => `<li><b>${esc(f.where)}</b>${f.note ? ': ' + esc(f.note) : ''} <span class="muted">(${esc(f.at)})</span></li>`).join('')}</ol>
     <div class="row"><button id="copyflags">Copy flags</button><button id="clearflags">Clear flags</button></div>` : '<p class="muted">No flags yet.</p>'}</div>
   <h2>Your data</h2>
   <p>Progress is saved only in this browser, with no account or tracking. Speech uses your device's own voices.</p>
-  <div class="row"><button id="export">Export progress</button><button id="wipe">Reset all progress</button></div>
+  <p>Moving to another device: export here, then import there. The 🎤 check uses your browser's speech recognition, which may send audio to the browser maker (Google for Chrome, Apple for Safari).</p>
+  <div class="row"><button id="export">Export progress</button><label class="btn">Import progress<input type="file" id="import" accept="application/json" hidden></label><button id="offline">Save the site for offline use</button><button id="wipe">Reset all progress</button></div>
+  <p id="datamsg" class="note"></p>
   <h2>Credits and licenses</h2>
   <ul><li>HSK 3.0 and 2.0 word lists: <a href="https://github.com/drkameleon/complete-hsk-vocabulary" target="_blank" rel="noopener">complete-hsk-vocabulary</a> (MIT).</li>
   <li>Meanings and pinyin: <a href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict" target="_blank" rel="noopener">CC-CEDICT</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. The site's word file (<code>data/words.json</code>) is shared under the same license.</li>
-  <li>Stroke order: <a href="https://hanziwriter.org/" target="_blank" rel="noopener">Hanzi Writer</a> (MIT), with character data from Make Me a Hanzi under the Arphic Public License.</li></ul>`;
+  <li>Stroke order: <a href="https://hanziwriter.org/" target="_blank" rel="noopener">Hanzi Writer</a> (MIT), with character data from Make Me a Hanzi under the Arphic Public License.</li>
+  <li>Scheduling: <a href="https://github.com/open-spaced-repetition" target="_blank" rel="noopener">FSRS</a> formulas and default weights (MIT).</li>
+  <li>Texts, grammar lessons and example sentences were written for this site.</li></ul>`;
 };
 pages.about.after = () => {
   $('#lvsel').onchange = e => { S.level = Number(e.target.value); save(); };
   $('#npd').onchange = e => { S.newPerDay = Math.max(0, Math.min(100, Number(e.target.value) || 0)); save(); };
+  $('#maxivl').onchange = e => { S.maxIvl = Math.max(7, Math.min(3650, Number(e.target.value) || 365)); save(); };
+  $('#prod').onchange = e => { S.produce = e.target.checked; save(); };
+  $('#tradset').onchange = e => { S.trad = e.target.checked; save(); };
+  $('#ret').oninput = e => { $('#retv').textContent = Math.round(e.target.value * 100) + '%'; };
+  $('#ret').onchange = e => { S.retention = Number(e.target.value); save(); };
+  $('#import').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const o = JSON.parse(await f.text()); if (!o || typeof o.cards !== 'object') throw 0; replaceAll(o); updateDue(); $('#datamsg').textContent = 'Progress imported.'; }
+    catch { $('#datamsg').textContent = "That file isn't a Xiaoli progress file."; }
+  };
+  $('#offline').onclick = async () => {
+    const msg = $('#datamsg');
+    if (!('caches' in window)) { msg.textContent = "This browser can't store the site offline."; return; }
+    msg.textContent = 'Saving…';
+    try { const list = await fetch('offline.json').then(r => r.json()); const c = await caches.open('xiaoli'); await c.addAll(list); msg.textContent = `Saved ${list.length} files. Words, reviews, grammar and reading now work offline; stroke order works offline for characters you've already opened.`; }
+    catch { msg.textContent = 'Saving failed. Try again on a steady connection.'; }
+  };
   const copy = $('#copyflags');
   if (copy) copy.onclick = () => navigator.clipboard.writeText(S.flags.map(f => `${f.where}${f.note ? ': ' + f.note : ''} (${f.at})`).join('\n')).then(() => copy.textContent = 'Copied');
   const clear = $('#clearflags'); if (clear) clear.onclick = () => { S.flags = []; save(); show(); };
   $('#export').onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
-    a.download = 'xiaoli-progress.json'; a.click();
+    a.download = `xiaoli-progress-${new Date().toLocaleDateString('en-CA')}.json`; a.click();
   };
   $('#wipe').onclick = e => {
     if (e.target.dataset.sure) { reset(); updateDue(); show(); }
@@ -327,9 +569,11 @@ async function show() {
     const h = a.getAttribute('href').replace(/^#\/?/, '').split('/')[0];
     a.classList.toggle('on', h === name || (h === 'hsk' && name === 'w'));
   });
-  const titles = { '': '', hsk: 'Words', w: args[0] ? decodeURIComponent(args[0]) : '', review: 'Review', tones: 'Tones', read: args[0] ? texts.find(t => t.id === args[0])?.title : 'Read', about: 'About' };
+  const titles = { '': '', hsk: 'Words', w: args[0] ? decodeURIComponent(args[0]) : '', review: 'Review', tones: 'Tones', read: args[0] ? texts.find(t => t.id === args[0])?.title : 'Read',
+    grammar: args[0] ? grammar.find(g => g.id === args[0])?.t : 'Grammar', placement: 'Placement test', stats: 'Stats', about: 'About' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Xiaoli 小鲤';
   if (page.after) await page.after(args);
 }
-addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
+addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/placement')) place = null; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
 Promise.all([loadData(), voiceReady]).then(() => { updateDue(); return show(); }).catch(e => { app.innerHTML = `<p>Couldn't load the word list (${esc(e.message)}).</p>`; });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
