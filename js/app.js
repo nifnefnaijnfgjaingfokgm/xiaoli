@@ -2,6 +2,7 @@ import { S, save, reset, replaceAll, grade, undo, canUndo, preview, isDue, isQue
 import { createPad } from './pad.js';
 import { createPond } from './pond.js';
 import { createPrefs } from './prefs.js';
+import { record, scoreTones, renderScore, surfaceTones } from './tonecheck.js';
 const prefs = createPrefs({ key: 'xiaoli', site: 'xiaoli', extraKeys: [['Enter', 'Check your answer'], ['P', 'Play the word again (after the answer shows)']] });
 import { esc, colorPy, colorHz, syllables, toneOf, plain, mark, pyMatches, makeDict, segment, addWords, voiceReady, say, hasVoice, loadWriter } from './zh.js';
 
@@ -93,22 +94,44 @@ const koiPond = () => `<div class="koipond" aria-hidden="true">${[[12, 18], [70,
 const hz = w => !S.trad ? w : ([...w].length > 1 && W(w)?.t) || [...w].map(c => charT.get(c) || c).join('');
 // Speech recognition, where the browser has it (Chrome, Edge, Safari).
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const micBtn = text => SR ? `<button class="say" data-mic="${esc(text)}" title="Say it and check" aria-label="Say ${esc(text)} and check">🎤</button>` : '';
-const tl = str => [...str].filter(c => /[\u3400-\u9fff]/.test(c)).map(c => plain(dict.charPy.get(c) || c).replace(/[^a-zü]/g, ''));
+const CAN_REC = !!(navigator.mediaDevices?.getUserMedia && (window.AudioContext || window.webkitAudioContext));
+const micBtn = text => SR || CAN_REC ? `<button class="say" data-mic="${esc(text)}" title="Say it: checks syllables and tones" aria-label="Say ${esc(text)} and check your tones">🎤</button>` : '';
+const tl = str => [...str].filter(c => /[㐀-鿿]/.test(c)).map(c => plain(dict.charPy.get(c) || c).replace(/[^a-zü]/g, ''));
 function lcs(a, b) { const m = Array(b.length + 1).fill(0); for (const x of a) { let prev = 0; for (let j = 1; j <= b.length; j++) { const t = m[j]; m[j] = x === b[j - 1] ? prev + 1 : Math.max(m[j], m[j - 1]); prev = t; } } return m[b.length]; }
-function speakCheck(target, out) {
-  const r = new SR(); r.lang = 'zh-CN'; r.maxAlternatives = 5; r.interimResults = false;
-  out.innerHTML = '<p class="muted">Listening… say it now.</p>';
-  const want = tl(target);
-  r.onresult = e => {
-    const alts = [...e.results[0]].map(a => a.transcript);
-    const scored = alts.map(a => [a, lcs(tl(a), want) / Math.max(want.length, tl(a).length, 1)]).sort((x, y) => y[1] - x[1]);
-    const [heard, sc] = scored[0];
-    out.innerHTML = `<p class="${sc > 0.99 ? 'ok' : 'no'}">${sc > 0.99 ? '✓ Clear: ' : sc >= 0.6 ? 'Close. Heard: ' : 'Not matched. Heard: '}<span lang="zh-CN">${esc(heard)}</span></p>
-      <p class="note">This checks the syllables it heard, not your tones; compare with 🔊.</p>`;
-  };
-  r.onerror = e => { out.innerHTML = `<p class="no">${e.error === 'not-allowed' ? 'Microphone access is blocked for this site.' : e.error === 'no-speech' ? "Didn't hear anything. Try again." : e.error === 'network' ? 'Speech recognition needs a connection.' : 'Speech recognition stopped (' + esc(e.error) + ').'}</p>`; };
-  try { r.start(); } catch { out.innerHTML = '<p class="no">Speech recognition is busy; try again.</p>'; }
+// Pinyin syllables for a word or sentence, one per character (punctuation dropped).
+function targetSylls(text) {
+  const e = W(text); if (e && syllables(e.py).length === [...text].length) return { chars: [...text], sylls: syllables(e.py) };
+  const chars = [], sylls = [];
+  for (const x of segment(text, dict)) { if (!x.py) continue; const sy = syllables(x.py), cs = [...x.text]; if (sy.length !== cs.length) continue; chars.push(...cs); sylls.push(...sy); }
+  return { chars, sylls };
+}
+// The 🎤 check: speech recognition (where the browser has it) checks the syllables;
+// pitch tracking on the same attempt checks the tones. Both run at once.
+async function speakCheck(target, out) {
+  if (record.current) { record.current.stop(); return; }
+  const { chars, sylls } = targetSylls(target), base = sylls.map(toneOf), want = surfaceTones(chars, base);
+  out.innerHTML = `<p class="muted">Listening… say it now. <span class="lvl"><i></i></span></p><div class="sr"></div><div class="tn"></div>`;
+  const lvl = out.querySelector('.lvl i'), srOut = out.querySelector('.sr'), tnOut = out.querySelector('.tn'), head = out.querySelector('p');
+  if (SR) {
+    const r = new SR(); r.lang = 'zh-CN'; r.maxAlternatives = 5; r.interimResults = false;
+    const wantS = tl(target);
+    r.onresult = e => {
+      const alts = [...e.results[0]].map(a => a.transcript);
+      const [heard, sc] = alts.map(a => [a, lcs(tl(a), wantS) / Math.max(wantS.length, tl(a).length, 1)]).sort((x, y) => y[1] - x[1])[0];
+      srOut.innerHTML = `<p class="${sc > 0.99 ? 'ok' : 'no'}">Syllables: ${sc > 0.99 ? '✓ clear' : sc >= 0.6 ? 'close. Heard' : 'not matched. Heard'} <span lang="zh-CN">${esc(heard)}</span></p>`;
+    };
+    r.onerror = e => { srOut.innerHTML = e.error === 'no-speech' || e.error === 'aborted' ? '' : `<p class="muted">Syllable check unavailable (${e.error === 'network' ? 'needs a connection' : e.error === 'not-allowed' ? 'microphone blocked' : esc(e.error)}).</p>`; };
+    try { r.start(); } catch {}
+  }
+  if (!CAN_REC || !sylls.length) { head.textContent = SR ? 'Listening…' : ''; return; }
+  try {
+    const rec = await record({ maxMs: 1800 + 600 * sylls.length, onLevel: v => { lvl.style.width = Math.min(100, v * 600) + '%'; } });
+    head.remove();
+    tnOut.innerHTML = renderScore(scoreTones(rec.samples, rec.sampleRate, want), sylls, want, base);
+  } catch (err) {
+    head.remove();
+    tnOut.innerHTML = `<p class="no">${err?.name === 'NotAllowedError' ? 'Microphone access is blocked for this site.' : 'Could not record (' + esc(err?.message || err) + ').'}</p>`;
+  } finally { record.current = null; }
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-mic]'); if (!b) return;
@@ -333,7 +356,7 @@ pages.review.after = () => {
 // ---- grammar ----
 pages.grammar = ([gid]) => {
   if (!gid) return `<h1>Grammar</h1><p class="muted">${grammar.length} short lessons on the core patterns of HSK 1–3, each with example sentences you can hear, rebuild and add to your reviews.</p>` +
-    [1, 2, 3].map(l => `<h2>${lvName(l)}</h2><div class="grid">${grammar.filter(g => g.lv === l).map(g => {
+    [1, 2, 3, 4].map(l => `<h2>${lvName(l)}</h2><div class="grid">${grammar.filter(g => g.lv === l).map(g => {
       const n = g.ex.filter(([zh]) => S.cards['g:' + zh]).length;
       return `<a class="tile" href="#/grammar/${g.id}"><b>${esc(g.t)}</b><small lang="zh-CN">${esc(g.p)}</small>${n ? `<small>✓ in reviews</small>` : ''}</a>`;
     }).join('')}</div>`).join('');
@@ -504,7 +527,7 @@ function textDict(t) {
 }
 pages.read = ([tid]) => {
   if (!tid) return `<h1>Read</h1><p class="muted">Short original texts by level. Tap any word for its meaning; pinyin can be hidden.</p>` +
-    [1, 2, 3].map(l => `<h2>${lvName(l)}</h2><div class="grid">${texts.filter(t => t.lv === l).map(t =>
+    [1, 2, 3, 4].map(l => `<h2>${lvName(l)}</h2><div class="grid">${texts.filter(t => t.lv === l).map(t =>
       `<a class="tile" href="#/read/${t.id}"><b lang="zh-CN">${esc(hz(t.title))}</b><small>${esc(t.en_title)}${S.read[t.id] ? ' · ✓ read' : ''}</small></a>`).join('')}</div>`).join('');
   const t = texts.find(x => x.id === tid);
   if (!t) return notFound();
@@ -577,7 +600,7 @@ pages.about = () => {
     <div class="row"><button id="copyflags">Copy flags</button><button id="clearflags">Clear flags</button></div>` : '<p class="muted">No flags yet.</p>'}</div>
   <h2>Your data</h2>
   <p>Progress is saved only in this browser, with no account or tracking. Speech uses your device's own voices.</p>
-  <p>Moving to another device: export here, then import there. The 🎤 check uses your browser's speech recognition, which may send audio to the browser maker (Google for Chrome, Apple for Safari).</p>
+  <p>Moving to another device: export here, then import there. The 🎤 check does two things at once. Tone checking runs entirely on your device: the recording is analyzed in the page and never saved or sent. Syllable checking uses your browser's speech recognition where it exists, which may send audio to the browser maker (Google for Chrome, Apple for Safari).</p>
   <div class="row"><button id="export">Export progress</button><label class="btn">Import progress<input type="file" id="import" accept="application/json" hidden></label><button id="offline">Save the site for offline use</button><button id="wipe">Reset all progress</button></div>
   <p id="datamsg" class="note"></p>
   <h2>Credits and licenses</h2>

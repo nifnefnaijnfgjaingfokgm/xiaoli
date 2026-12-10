@@ -123,6 +123,98 @@
   ]
  },
  {
+  "id": "tea",
+  "lv": 1,
+  "title": "喝茶",
+  "en_title": "Drinking tea",
+  "text": "我很喜欢喝茶。我家有很多茶，有绿茶，也有红茶。我每天上午喝一杯茶，下午也喝一杯。我的朋友小月不喜欢喝茶，她喜欢喝咖啡。今天她来我家，我请她喝了一杯绿茶。她说：\"这个茶很好喝！\"",
+  "en": "I really like drinking tea. My home has lots of tea: green tea and black tea. I drink a cup of tea every morning and another in the afternoon. My friend Xiaoyue doesn't like tea; she likes coffee. Today she came to my home and I made her a cup of green tea. She said, \"This tea is delicious!\"",
+  "qs": [
+   {
+    "q": "我每天喝几杯茶？",
+    "o": [
+     "两杯",
+     "一杯",
+     "三杯"
+    ]
+   },
+   {
+    "q": "小月喜欢喝什么？",
+    "o": [
+     "咖啡",
+     "茶",
+     "水"
+    ]
+   }
+  ],
+  "names": [
+   [
+    "小月",
+    "Xiǎo Yuè",
+    "Xiaoyue (a name)"
+   ]
+  ]
+ },
+ {
+  "id": "clothes",
+  "lv": 1,
+  "title": "买衣服",
+  "en_title": "Buying clothes",
+  "text": "昨天是星期六，我和妈妈去商店买衣服。我看见一件红色的衣服，很漂亮。我问：\"这件衣服多少钱？\"那个人说：\"两百块。\"妈妈说太贵了。我们又看了一件白色的，一百块。妈妈给我买了那件白色的。",
+  "en": "Yesterday was Saturday, and Mom and I went to a store to buy clothes. I saw a red top that was very pretty. I asked, \"How much is this one?\" The person said, \"Two hundred yuan.\" Mom said it was too expensive. We looked at a white one too, for one hundred yuan. Mom bought me the white one.",
+  "qs": [
+   {
+    "q": "她们什么时候去商店？",
+    "o": [
+     "星期六",
+     "星期天",
+     "星期一"
+    ]
+   },
+   {
+    "q": "妈妈给我买了哪件衣服？",
+    "o": [
+     "白色的",
+     "红色的",
+     "两件都买了"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "cat",
+  "lv": 1,
+  "title": "我的猫",
+  "en_title": "My cat",
+  "text": "我有一只小猫，它叫咪咪。咪咪是白色的，很漂亮。它喜欢吃鱼，也喜欢睡觉。我在家看书的时候，它就在我的椅子下面睡觉。我不在家的时候，我的同学会来看它。我很爱咪咪。",
+  "en": "I have a little cat named Mimi. Mimi is white and very pretty. She likes eating fish, and she likes sleeping too. When I read at home, she sleeps under my chair. When I'm not home, my classmate comes to check on her. I love Mimi very much.",
+  "qs": [
+   {
+    "q": "咪咪喜欢吃什么？",
+    "o": [
+     "鱼",
+     "米饭",
+     "苹果"
+    ]
+   },
+   {
+    "q": "我看书的时候，咪咪在哪儿？",
+    "o": [
+     "椅子下面",
+     "桌子上面",
+     "外面"
+    ]
+   }
+  ],
+  "names": [
+   [
+    "咪咪",
+    "Mīmī",
+    "Mimi (a cat's name)"
+   ]
+  ]
+ },
+ {
   "id": "doctor",
   "lv": 2,
   "title": "去医院",
@@ -277,6 +369,91 @@
   ]
  },
  {
+  "id": "rain",
+  "lv": 2,
+  "title": "下雨天",
+  "en_title": "A rainy day",
+  "text": "今天早上出门的时候，天气很好，所以我没有带伞。可是下午四点，外面下起了大雨。我站在公司门口，不知道怎么回家。这时候，一个同事走过来说：\"我们一起走吧，我的伞很大。\"我们一起走到了地铁站。今天虽然下雨，但是我的心情很好。",
+  "en": "When I left home this morning the weather was nice, so I didn't take an umbrella. But at four in the afternoon it started pouring. I stood at the door of the office, not knowing how to get home. Just then a coworker came over and said, \"Let's walk together; my umbrella is big.\" We walked to the subway station together. It rained today, but I was in a good mood.",
+  "qs": [
+   {
+    "q": "我早上为什么没有带伞？",
+    "o": [
+     "天气很好",
+     "伞坏了",
+     "我忘了"
+    ]
+   },
+   {
+    "q": "谁帮了我？",
+    "o": [
+     "一个同事",
+     "我的妈妈",
+     "一个学生"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "running",
+  "lv": 2,
+  "title": "跑步",
+  "en_title": "Running",
+  "text": "我以前身体不太好，经常生病。医生告诉我要多运动。从去年开始，我每天早上六点起床去跑步。刚开始的时候，我跑一千米就很累了。现在我每天能跑五千米。我的身体比以前好多了，也很少生病了。",
+  "en": "I didn't use to be very healthy, and I got sick often. The doctor told me to exercise more. Since last year I've gotten up at six every morning to go running. At first, one kilometer made me tired. Now I can run five kilometers a day. I'm much healthier than before, and I rarely get sick.",
+  "qs": [
+   {
+    "q": "医生告诉我什么？",
+    "o": [
+     "要多运动",
+     "要多睡觉",
+     "要多吃药"
+    ]
+   },
+   {
+    "q": "我现在每天跑多少？",
+    "o": [
+     "五千米",
+     "一千米",
+     "十千米"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "newclassmate",
+  "lv": 2,
+  "title": "新同学",
+  "en_title": "A new classmate",
+  "text": "我们班来了一个新同学，她叫王丽，是从南方来的。第一天，她谁都不认识，很少说话。下课的时候，我问她要不要和我们一起去吃饭。她笑着说：\"好啊，谢谢你！\"现在我们已经是好朋友了，每天一起上学，一起做作业。",
+  "en": "A new classmate joined our class. Her name is Wang Li, and she's from the south. On the first day she didn't know anyone and hardly spoke. After class I asked if she wanted to eat with us. She smiled and said, \"Sure, thank you!\" Now we're good friends; we go to school together every day and do our homework together.",
+  "qs": [
+   {
+    "q": "王丽是从哪儿来的？",
+    "o": [
+     "南方",
+     "北方",
+     "外国"
+    ]
+   },
+   {
+    "q": "现在她和\"我\"是什么关系？",
+    "o": [
+     "好朋友",
+     "姐妹",
+     "老师和学生"
+    ]
+   }
+  ],
+  "names": [
+   [
+    "王丽",
+    "Wáng Lì",
+    "Wang Li (a name)"
+   ]
+  ]
+ },
+ {
   "id": "cooking",
   "lv": 3,
   "title": "学做饭",
@@ -376,6 +553,169 @@
      "去公园跑步",
      "吃早饭",
      "坐在电脑前"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "bike",
+  "lv": 3,
+  "title": "骑车上班",
+  "en_title": "Biking to work",
+  "text": "我家离公司不远，大概五公里。以前我总是开车上班，可是早上路上的车特别多，有时候开二十分钟才走了一公里。后来我买了一辆自行车，开始骑车上班。骑车不但不用担心路上车多，还能锻炼身体。现在我每天只要二十分钟就能到公司，比开车还快。",
+  "en": "My home isn't far from the office, about five kilometers. I used to drive to work, but there were so many cars on the road in the morning that sometimes twenty minutes of driving only got me one kilometer. Later I bought a bike and started biking to work. With a bike I don't have to worry about traffic, and I get exercise too. Now it takes only twenty minutes to get to the office, faster than driving.",
+  "qs": [
+   {
+    "q": "我家离公司多远？",
+    "o": [
+     "大概五公里",
+     "大概二十公里",
+     "一公里"
+    ]
+   },
+   {
+    "q": "骑车上班有什么好处？",
+    "o": [
+     "能锻炼身体",
+     "可以多睡一会儿",
+     "能认识新朋友"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "wallet",
+  "lv": 3,
+  "title": "捡到钱包",
+  "en_title": "Finding a wallet",
+  "text": "上个星期天，我在公园里散步的时候，发现地上有一个黑色的钱包。我打开一看，里面有一些钱、一张银行卡，还有一张照片。我想，丢钱包的人一定很着急，于是我在那儿等了半个小时。后来，一位老奶奶急急忙忙地走过来，一边走一边看地上。我问她是不是在找钱包，她高兴地说是。她一定要给我钱，但是我没有要。",
+  "en": "Last Sunday, while I was taking a walk in the park, I noticed a black wallet on the ground. I opened it and found some money, a bank card and a photo. I thought whoever lost it must be very worried, so I waited there for half an hour. Then an old woman hurried over, looking at the ground as she walked. I asked whether she was looking for a wallet, and she happily said yes. She insisted on giving me money, but I didn't take it.",
+  "qs": [
+   {
+    "q": "钱包里没有什么？",
+    "o": [
+     "手机",
+     "银行卡",
+     "照片"
+    ]
+   },
+   {
+    "q": "老奶奶想给\"我\"什么？",
+    "o": [
+     "钱",
+     "照片",
+     "一张卡"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "midautumn",
+  "lv": 3,
+  "title": "中秋节",
+  "en_title": "The Mid-Autumn Festival",
+  "text": "中秋节是中国的传统节日，在农历八月十五。这一天，月亮又大又圆，人们会和家人一起吃月饼、看月亮。我小时候，每年中秋节都在奶奶家过。奶奶会做各种各样的月饼，有甜的，也有咸的。现在我在国外读书，不能回家过节，但是每到中秋节，我都会给家里打电话。",
+  "en": "The Mid-Autumn Festival is a traditional Chinese holiday, on the fifteenth day of the eighth lunar month. On that day the moon is big and round, and people eat mooncakes and look at the moon with their families. When I was little I spent every Mid-Autumn Festival at my grandma's. She made all kinds of mooncakes, sweet ones and salty ones. Now I'm studying abroad and can't go home for the holiday, but every Mid-Autumn Festival I call my family.",
+  "qs": [
+   {
+    "q": "中秋节在农历哪一天？",
+    "o": [
+     "八月十五",
+     "一月一号",
+     "五月五号"
+    ]
+   },
+   {
+    "q": "现在中秋节\"我\"会做什么？",
+    "o": [
+     "给家里打电话",
+     "去奶奶家",
+     "自己做月饼"
+    ]
+   }
+  ],
+  "names": [
+   [
+    "中秋节",
+    "Zhōngqiū Jié",
+    "the Mid-Autumn Festival"
+   ]
+  ]
+ },
+ {
+  "id": "interview",
+  "lv": 4,
+  "title": "第一次面试",
+  "en_title": "My first interview",
+  "text": "大学毕业以后，我参加了第一次面试。面试前一天晚上，我紧张得睡不着觉，一直在想该怎么回答问题。第二天，我提前半个小时到了那家公司。没想到，面试我的经理非常友好，他不但问了我的专业，而且还问了我的爱好。我诚实地回答了每一个问题，对于不懂的地方，我也没有说自己明白。一个星期以后，我得到了这份工作。经理后来告诉我，他最欣赏的就是我的诚实。",
+  "en": "After graduating from college I went to my first job interview. The night before, I was too nervous to sleep and kept thinking about how to answer the questions. The next day I arrived at the company half an hour early. To my surprise, the manager who interviewed me was very friendly. He asked not only about my major but also about my hobbies. I answered every question honestly, and when I didn't understand something I didn't claim I did. A week later I got the job. The manager told me afterward that what he valued most was my honesty.",
+  "qs": [
+   {
+    "q": "面试前一天晚上\"我\"怎么样？",
+    "o": [
+     "紧张得睡不着",
+     "很早就睡了",
+     "在看电影"
+    ]
+   },
+   {
+    "q": "经理最欣赏\"我\"什么？",
+    "o": [
+     "诚实",
+     "专业",
+     "爱好"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "nophone",
+  "lv": 4,
+  "title": "一个星期不用手机",
+  "en_title": "A week without my phone",
+  "text": "现在很多人离不开手机，我也是这样。上个月，我决定试一试：一个星期不用手机。第一天我很不习惯，总是想看看有没有新消息。可是到了第三天，我发现自己多了很多时间：我读完了一本小说，还给好久没见的朋友写了一封信。尽管有时候不太方便，比如找路的时候，但是这一个星期我过得非常轻松。现在我仍然使用手机，不过我会提醒自己，不要把所有的时间都花在手机上。",
+  "en": "These days many people can't live without their phones, and I'm the same. Last month I decided to try something: a week without my phone. On the first day I wasn't used to it and kept wanting to check for new messages. But by the third day I found I had a lot more time. I finished a novel, and I wrote a letter to a friend I hadn't seen in ages. Although it was sometimes inconvenient, like when I needed directions, that week felt really relaxed. I still use my phone now, but I remind myself not to spend all my time on it.",
+  "qs": [
+   {
+    "q": "第三天\"我\"发现了什么？",
+    "o": [
+     "自己多了很多时间",
+     "手机坏了",
+     "有很多新消息"
+    ]
+   },
+   {
+    "q": "不用手机什么时候不太方便？",
+    "o": [
+     "找路的时候",
+     "吃饭的时候",
+     "睡觉的时候"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "garden",
+  "lv": 4,
+  "title": "爷爷的菜园",
+  "en_title": "Grandpa's vegetable garden",
+  "text": "我爷爷退休以后，在家后面开了一个小菜园。他每天早上都去菜园里浇水，即使刮风下雨也不例外。菜园里种着西红柿、黄瓜和白菜，到了夏天，红的红，绿的绿，非常好看。爷爷常说，自己种的菜虽然样子不太好看，但是味道比超市里买的好多了。每次我们回去看他，他都会让我们带一大包菜回家。",
+  "en": "After my grandpa retired, he started a small vegetable garden behind his house. Every morning he goes out to water it, even when it's windy or raining. He grows tomatoes, cucumbers and cabbage, and in summer the garden is full of greens and reds, beautiful to look at. Grandpa often says his vegetables may not look great, but they taste much better than what you buy at the supermarket. Every time we visit, he has us take a big bag of vegetables home.",
+  "qs": [
+   {
+    "q": "爷爷什么时候开始种菜？",
+    "o": [
+     "退休以后",
+     "年轻的时候",
+     "去年春天"
+    ]
+   },
+   {
+    "q": "爷爷觉得自己种的菜怎么样？",
+    "o": [
+     "味道更好",
+     "样子更好看",
+     "比较便宜"
     ]
    }
   ]

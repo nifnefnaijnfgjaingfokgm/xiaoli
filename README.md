@@ -46,3 +46,10 @@ python -I -X utf8 tools/build_words.py path/to/complete.min.json data/words.json
 
 - **Fish games:** Koi Pond (feed the koi carrying the right word), Tone Fishing (hook the fish wearing the right tones), Dragon Gate Leap (climb ten ledges of a waterfall). The pond is drawn on a canvas by `js/pond.js`.
 - **Look and feel:** four themes (宣纸 Rice paper, 夜池 Night pond, 春节 New Year, 竹林 Bamboo grove), the 小鲤 carp mascot with lines in Chinese, pinyin and English, swimming koi on the home page, a saying of the day (26 idioms with original explanations, in `data/fun.json`), and badges as red seal stamps.
+
+## Features added (v4)
+
+- **Tone check** (`js/tonecheck.js`): the 🎤 button now scores tones, not just syllables. It records your voice, tracks pitch with the YIN method, splits the recording into syllables and compares each contour with the expected tone, after the usual tone changes (3-3 → 2-3, 不 and 一). It draws your pitch over the target for each syllable. Everything runs in the page; the recording is never saved or sent.
+- **HSK 4 grammar:** 17 new lessons (不但……而且, 既然, 即使, 无论, 只要, 只有, 除非, 于是, 由于, 对于/关于, 甚至, 并不, 简直, 恐怕, 尽管, 不是……而是, 再说).
+- **Reading:** 12 new original texts, three at each level from HSK 1 to HSK 4 (25 in all).
+- **Customize panel and phone header:** see About → Customize; shared with Hydride & Seek through `js/prefs.js`.

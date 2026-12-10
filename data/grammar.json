@@ -1,72 +1,886 @@
 [
- {"id": "shi", "lv": 1, "t": "是: A is B", "p": "A + 是 + B", "n": "是 links two nouns: A is B. Negate it with 不是. Don't use 是 before an adjective: “I am busy” is 我很忙, not 我是忙.",
-  "ex": [["我是学生。", "I'm a student."], ["他不是老师，是医生。", "He isn't a teacher; he's a doctor."]]},
- {"id": "hen", "lv": 1, "t": "很 + adjective", "p": "Subject + 很 + adjective", "n": "Chinese adjectives work like verbs, so no 是 is needed. A plain 很 often just means “is” rather than a strong “very”; leaving it out makes the sentence sound like a comparison.",
-  "ex": [["今天很冷。", "It's cold today."], ["这个菜很好吃。", "This dish is tasty."]]},
- {"id": "ma", "lv": 1, "t": "Yes/no questions with 吗", "p": "Statement + 吗？", "n": "Put 吗 at the end of a statement to make a yes/no question. To answer, repeat the verb or adjective (是 or 不是, 喜欢 or 不喜欢) instead of saying “yes” or “no.”",
-  "ex": [["你是中国人吗？", "Are you Chinese?"], ["你喜欢喝茶吗？", "Do you like drinking tea?"]]},
- {"id": "bu-mei", "lv": 1, "t": "不 and 没", "p": "不 + verb · 没(有) + verb", "n": "不 negates the present, the future, habits and adjectives. 没 negates things that didn't happen, and it's the only negative for 有: always 没有, never 不有.",
-  "ex": [["我不喝咖啡。", "I don't drink coffee."], ["我昨天没去学校。", "I didn't go to school yesterday."]]},
- {"id": "de", "lv": 1, "t": "的 for possession", "p": "Noun or pronoun + 的 + noun", "n": "的 marks possession and other descriptions: 我的书, my book. With close family and groups you belong to, it's usually dropped: 我妈妈, 我们学校.",
-  "ex": [["这是我的书。", "This is my book."], ["妈妈的朋友是医生。", "Mom's friend is a doctor."]]},
- {"id": "measure", "lv": 1, "t": "Measure words", "p": "Number + measure word + noun", "n": "A number can't go right before a noun; a measure word goes between them. 个 is the general one, 本 is for books and 杯 for cups or glasses. Before a measure word, “two” is 两, not 二.",
-  "ex": [["我家有三个人。", "There are three people in my family."], ["我要两杯水。", "I'd like two glasses of water."]]},
- {"id": "zai", "lv": 1, "t": "在: where something is", "p": "Subject + 在 + place", "n": "在 says where something is. Before a verb, it says where an action happens: 在家看书, read at home.",
-  "ex": [["我的手机在桌子上。", "My phone is on the table."], ["他在饭馆吃饭。", "He's eating at a restaurant."]]},
- {"id": "you", "lv": 1, "t": "有: have, there is", "p": "Person or place + 有 + thing", "n": "有 means “have,” and also “there is” or “there are” when a place comes first. Its negative is always 没有.",
-  "ex": [["我有一个哥哥。", "I have an older brother."], ["教室里没有人。", "There's nobody in the classroom."]]},
- {"id": "qwords", "lv": 1, "t": "Question words stay in place", "p": "Question word where the answer goes", "n": "Question words such as 什么, 谁, 哪儿, 几 and 多少 sit where the answer would go. The word order doesn't change, and there's no 吗.",
-  "ex": [["你叫什么名字？", "What's your name?"], ["你去哪儿？", "Where are you going?"]]},
- {"id": "ne", "lv": 1, "t": "呢: and you?", "p": "Topic + 呢？", "n": "After answering a question, use 呢 to turn it around: “And you?” or “What about …?”",
-  "ex": [["我很好，你呢？", "I'm fine, and you?"], ["我的书在这儿，你的呢？", "My book is here; where's yours?"]]},
- {"id": "time", "lv": 1, "t": "Time comes before the verb", "p": "Subject + time + verb", "n": "Time words go before the verb, either right after the subject or at the very start of the sentence. They don't go at the end as they often do in English.",
-  "ex": [["我明天去北京。", "I'm going to Beijing tomorrow."], ["他每天七点起床。", "He gets up at seven every day."]]},
- {"id": "xiang", "lv": 1, "t": "想: would like to", "p": "想 + verb", "n": "想 plus a verb means “would like to” or “want to.” With a person as its object, 想 means “miss.”",
-  "ex": [["我想喝水。", "I'd like to drink some water."], ["我很想我妈妈。", "I miss my mom a lot."]]},
- {"id": "le", "lv": 1, "t": "了 for a completed action", "p": "Verb + 了", "n": "了 after a verb shows the action is complete. The negative uses 没 and drops 了: 我没买, I didn't buy it.",
-  "ex": [["我买了一本书。", "I bought a book."], ["昨天我们看了一个电影。", "We watched a movie yesterday."]]},
- {"id": "hui-neng", "lv": 1, "t": "会 and 能: can", "p": "会 / 能 + verb", "n": "会 is for a skill you've learned, such as swimming or speaking Chinese. 能 is for being able, or allowed, to do something in a particular situation.",
-  "ex": [["我会说一点儿汉语。", "I can speak a little Chinese."], ["明天我有事，不能来。", "I have something on tomorrow, so I can't come."]]},
- {"id": "bi", "lv": 2, "t": "比 comparisons", "p": "A + 比 + B + adjective", "n": "Don't put 很 before the adjective. To say by how much, add 一点儿 or 多了 after it. The negative is A 没有 B + adjective.",
-  "ex": [["今天比昨天热。", "Today is hotter than yesterday."], ["他比我高一点儿。", "He's a little taller than me."]]},
- {"id": "guo", "lv": 2, "t": "过 for experience", "p": "Verb + 过", "n": "过 says you've done something at some point in your life. The negative is 没 + verb + 过: never have.",
-  "ex": [["我去过上海。", "I've been to Shanghai."], ["我没吃过这个菜。", "I've never had this dish."]]},
- {"id": "zhengzai", "lv": 2, "t": "正在: in progress", "p": "(正)在 + verb (+ 呢)", "n": "Shows that an action is going on right now, or was going on at a moment in the past. 在 alone or 呢 alone also work.",
-  "ex": [["我正在看书呢。", "I'm reading right now."], ["你打电话的时候，我在洗澡。", "When you called, I was taking a shower."]]},
- {"id": "yao-le", "lv": 2, "t": "要……了: about to happen", "p": "(快)要 + verb + 了", "n": "Something is about to happen. 快要 stresses that it's very soon.",
-  "ex": [["要下雨了。", "It's going to rain."], ["火车快要开了。", "The train is about to leave."]]},
- {"id": "yinwei", "lv": 2, "t": "因为……所以……: because, so", "p": "因为 cause，所以 result", "n": "Cause comes first, then result. Either half can also be used on its own.",
-  "ex": [["因为下雨，所以我们没去公园。", "Because it rained, we didn't go to the park."], ["我今天很累，因为昨天睡得太晚了。", "I'm tired today because I went to bed too late last night."]]},
- {"id": "suiran", "lv": 2, "t": "虽然……但是……: although", "p": "虽然 A，但是 / 可是 B", "n": "“Although A, B.” Unlike English, Chinese keeps both words: 虽然 in the first half and 但是 or 可是 in the second.",
-  "ex": [["虽然很累，但是我很高兴。", "Although I'm tired, I'm happy."], ["这个手机虽然便宜，可是很好用。", "This phone is cheap, but it works well."]]},
- {"id": "de-degree", "lv": 2, "t": "得: how an action is done", "p": "Verb + 得 + description", "n": "得 after a verb describes how the action is done. With an object, either say the verb twice (他说汉语说得很好) or put the object first (他汉语说得很好).",
-  "ex": [["他跑得很快。", "He runs fast."], ["你汉语说得真好！", "You speak Chinese really well!"]]},
- {"id": "haishi", "lv": 2, "t": "还是 and 或者: or", "p": "A 还是 B？ · A 或者 B", "n": "Both mean “or.” 还是 is for questions that ask someone to choose; 或者 is for statements.",
-  "ex": [["你喝茶还是喝咖啡？", "Would you like tea or coffee?"], ["星期六或者星期天都可以。", "Either Saturday or Sunday works."]]},
- {"id": "yijing", "lv": 2, "t": "已经……了: already", "p": "已经 + verb + 了", "n": "“Already.” A 了 at the end almost always goes with it.",
-  "ex": [["我已经吃饭了。", "I've already eaten."], ["她已经到机场了。", "She's already at the airport."]]},
- {"id": "jiu-cai", "lv": 2, "t": "就 and 才: early or late", "p": "Time + 就 / 才 + verb", "n": "就 means earlier or sooner than expected, and usually comes with 了. 才 means later than expected, without 了.",
-  "ex": [["他七点就来了。", "He came as early as seven."], ["他十点才来。", "He didn't come until ten."]]},
- {"id": "cong-li", "lv": 2, "t": "从……到…… and 离: from, to, distance", "p": "从 A 到 B · A 离 B + 远 / 近", "n": "从……到…… marks a start and an end, in time or in space. 离 gives the distance between two places.",
-  "ex": [["从我家到学校要二十分钟。", "It takes twenty minutes to get from my home to school."], ["我家离公司很近。", "My home is close to my office."]]},
- {"id": "ba", "lv": 3, "t": "把: doing something to an object", "p": "Subject + 把 + object + verb + result", "n": "把 moves the object before the verb to say what happens to it. The verb can't stand alone: it needs something after it, such as a result, a direction or 了.",
-  "ex": [["请把门关上。", "Please close the door."], ["我把作业做完了。", "I've finished my homework."]]},
- {"id": "bei", "lv": 3, "t": "被: the passive", "p": "Thing + 被 (+ doer) + verb + result", "n": "The passive is used mostly for things that went wrong or were unwelcome. The doer can be left out.",
-  "ex": [["我的自行车被人骑走了。", "Someone rode off on my bike."], ["蛋糕被弟弟吃了。", "The cake was eaten by my little brother."]]},
- {"id": "result", "lv": 3, "t": "Result complements", "p": "Verb + result (完, 懂, 到, 好 …)", "n": "A second word after the verb says what the action achieved: 看完 finish reading, 听懂 understand by listening, 找到 find. The negative uses 没.",
-  "ex": [["老师的话我听懂了。", "I understood what the teacher said."], ["我没找到我的钥匙。", "I didn't find my keys."]]},
- {"id": "yuelaiyue", "lv": 3, "t": "越来越: more and more", "p": "越来越 + adjective", "n": "“More and more.” It often ends with 了.",
-  "ex": [["天气越来越冷了。", "The weather is getting colder and colder."], ["他的汉语越来越好。", "His Chinese keeps getting better."]]},
- {"id": "yibian", "lv": 3, "t": "一边……一边……: while", "p": "一边 A 一边 B", "n": "One person doing two things at the same time.",
-  "ex": [["他一边吃饭一边看手机。", "He looks at his phone while he eats."], ["我喜欢一边听音乐一边做作业。", "I like listening to music while I do homework."]]},
- {"id": "ruguo", "lv": 3, "t": "如果……就……: if, then", "p": "如果 A，(subject) 就 B", "n": "“If A, then B.” 就 goes before the verb in the second half, after its subject.",
-  "ex": [["如果明天下雨，我们就不去了。", "If it rains tomorrow, we won't go."], ["如果你有问题，就问我吧。", "If you have a question, just ask me."]]},
- {"id": "chule", "lv": 3, "t": "除了……以外: besides, except", "p": "除了 A 以外，还 / 也 / 都 ……", "n": "With 还 or 也 it means “besides A, also.” With 都 it means “everyone or everything except A.”",
-  "ex": [["除了汉语以外，他还会说法语。", "Besides Chinese, he can also speak French."], ["除了我以外，大家都去了。", "Everyone went except me."]]},
- {"id": "shi-de", "lv": 3, "t": "是……的: when, where, how", "p": "是 + detail + verb + 的", "n": "When everyone already knows an action happened, 是……的 asks or tells when, where, how or with whom it happened.",
-  "ex": [["我是坐飞机来的。", "I came by plane."], ["你是什么时候到的？", "When did you arrive?"]]},
- {"id": "direction", "lv": 3, "t": "Direction complements: 来 and 去", "p": "Verb + 来 / 去 (进来, 出去, 回来 …)", "n": "来 means toward the speaker, 去 away from the speaker. They combine with 进, 出, 上, 下, 回 and 过 after a verb.",
-  "ex": [["请进来。", "Please come in."], ["他从房间里走出去了。", "He walked out of the room."]]},
- {"id": "lian", "lv": 3, "t": "连……都: even", "p": "连 A 都 / 也 + verb", "n": "“Even A.” It points to an extreme case, and 都 or 也 always follows.",
-  "ex": [["他忙得连饭都没吃。", "He was so busy that he didn't even eat."], ["这个字连老师也不认识。", "Even the teacher doesn't know this character."]]}
+ {
+  "id": "shi",
+  "lv": 1,
+  "t": "是: A is B",
+  "p": "A + 是 + B",
+  "n": "是 links two nouns: A is B. Negate it with 不是. Don't use 是 before an adjective: “I am busy” is 我很忙, not 我是忙.",
+  "ex": [
+   [
+    "我是学生。",
+    "I'm a student."
+   ],
+   [
+    "他不是老师，是医生。",
+    "He isn't a teacher; he's a doctor."
+   ]
+  ]
+ },
+ {
+  "id": "hen",
+  "lv": 1,
+  "t": "很 + adjective",
+  "p": "Subject + 很 + adjective",
+  "n": "Chinese adjectives work like verbs, so no 是 is needed. A plain 很 often just means “is” rather than a strong “very”; leaving it out makes the sentence sound like a comparison.",
+  "ex": [
+   [
+    "今天很冷。",
+    "It's cold today."
+   ],
+   [
+    "这个菜很好吃。",
+    "This dish is tasty."
+   ]
+  ]
+ },
+ {
+  "id": "ma",
+  "lv": 1,
+  "t": "Yes/no questions with 吗",
+  "p": "Statement + 吗？",
+  "n": "Put 吗 at the end of a statement to make a yes/no question. To answer, repeat the verb or adjective (是 or 不是, 喜欢 or 不喜欢) instead of saying “yes” or “no.”",
+  "ex": [
+   [
+    "你是中国人吗？",
+    "Are you Chinese?"
+   ],
+   [
+    "你喜欢喝茶吗？",
+    "Do you like drinking tea?"
+   ]
+  ]
+ },
+ {
+  "id": "bu-mei",
+  "lv": 1,
+  "t": "不 and 没",
+  "p": "不 + verb · 没(有) + verb",
+  "n": "不 negates the present, the future, habits and adjectives. 没 negates things that didn't happen, and it's the only negative for 有: always 没有, never 不有.",
+  "ex": [
+   [
+    "我不喝咖啡。",
+    "I don't drink coffee."
+   ],
+   [
+    "我昨天没去学校。",
+    "I didn't go to school yesterday."
+   ]
+  ]
+ },
+ {
+  "id": "de",
+  "lv": 1,
+  "t": "的 for possession",
+  "p": "Noun or pronoun + 的 + noun",
+  "n": "的 marks possession and other descriptions: 我的书, my book. With close family and groups you belong to, it's usually dropped: 我妈妈, 我们学校.",
+  "ex": [
+   [
+    "这是我的书。",
+    "This is my book."
+   ],
+   [
+    "妈妈的朋友是医生。",
+    "Mom's friend is a doctor."
+   ]
+  ]
+ },
+ {
+  "id": "measure",
+  "lv": 1,
+  "t": "Measure words",
+  "p": "Number + measure word + noun",
+  "n": "A number can't go right before a noun; a measure word goes between them. 个 is the general one, 本 is for books and 杯 for cups or glasses. Before a measure word, “two” is 两, not 二.",
+  "ex": [
+   [
+    "我家有三个人。",
+    "There are three people in my family."
+   ],
+   [
+    "我要两杯水。",
+    "I'd like two glasses of water."
+   ]
+  ]
+ },
+ {
+  "id": "zai",
+  "lv": 1,
+  "t": "在: where something is",
+  "p": "Subject + 在 + place",
+  "n": "在 says where something is. Before a verb, it says where an action happens: 在家看书, read at home.",
+  "ex": [
+   [
+    "我的手机在桌子上。",
+    "My phone is on the table."
+   ],
+   [
+    "他在饭馆吃饭。",
+    "He's eating at a restaurant."
+   ]
+  ]
+ },
+ {
+  "id": "you",
+  "lv": 1,
+  "t": "有: have, there is",
+  "p": "Person or place + 有 + thing",
+  "n": "有 means “have,” and also “there is” or “there are” when a place comes first. Its negative is always 没有.",
+  "ex": [
+   [
+    "我有一个哥哥。",
+    "I have an older brother."
+   ],
+   [
+    "教室里没有人。",
+    "There's nobody in the classroom."
+   ]
+  ]
+ },
+ {
+  "id": "qwords",
+  "lv": 1,
+  "t": "Question words stay in place",
+  "p": "Question word where the answer goes",
+  "n": "Question words such as 什么, 谁, 哪儿, 几 and 多少 sit where the answer would go. The word order doesn't change, and there's no 吗.",
+  "ex": [
+   [
+    "你叫什么名字？",
+    "What's your name?"
+   ],
+   [
+    "你去哪儿？",
+    "Where are you going?"
+   ]
+  ]
+ },
+ {
+  "id": "ne",
+  "lv": 1,
+  "t": "呢: and you?",
+  "p": "Topic + 呢？",
+  "n": "After answering a question, use 呢 to turn it around: “And you?” or “What about …?”",
+  "ex": [
+   [
+    "我很好，你呢？",
+    "I'm fine, and you?"
+   ],
+   [
+    "我的书在这儿，你的呢？",
+    "My book is here; where's yours?"
+   ]
+  ]
+ },
+ {
+  "id": "time",
+  "lv": 1,
+  "t": "Time comes before the verb",
+  "p": "Subject + time + verb",
+  "n": "Time words go before the verb, either right after the subject or at the very start of the sentence. They don't go at the end as they often do in English.",
+  "ex": [
+   [
+    "我明天去北京。",
+    "I'm going to Beijing tomorrow."
+   ],
+   [
+    "他每天七点起床。",
+    "He gets up at seven every day."
+   ]
+  ]
+ },
+ {
+  "id": "xiang",
+  "lv": 1,
+  "t": "想: would like to",
+  "p": "想 + verb",
+  "n": "想 plus a verb means “would like to” or “want to.” With a person as its object, 想 means “miss.”",
+  "ex": [
+   [
+    "我想喝水。",
+    "I'd like to drink some water."
+   ],
+   [
+    "我很想我妈妈。",
+    "I miss my mom a lot."
+   ]
+  ]
+ },
+ {
+  "id": "le",
+  "lv": 1,
+  "t": "了 for a completed action",
+  "p": "Verb + 了",
+  "n": "了 after a verb shows the action is complete. The negative uses 没 and drops 了: 我没买, I didn't buy it.",
+  "ex": [
+   [
+    "我买了一本书。",
+    "I bought a book."
+   ],
+   [
+    "昨天我们看了一个电影。",
+    "We watched a movie yesterday."
+   ]
+  ]
+ },
+ {
+  "id": "hui-neng",
+  "lv": 1,
+  "t": "会 and 能: can",
+  "p": "会 / 能 + verb",
+  "n": "会 is for a skill you've learned, such as swimming or speaking Chinese. 能 is for being able, or allowed, to do something in a particular situation.",
+  "ex": [
+   [
+    "我会说一点儿汉语。",
+    "I can speak a little Chinese."
+   ],
+   [
+    "明天我有事，不能来。",
+    "I have something on tomorrow, so I can't come."
+   ]
+  ]
+ },
+ {
+  "id": "bi",
+  "lv": 2,
+  "t": "比 comparisons",
+  "p": "A + 比 + B + adjective",
+  "n": "Don't put 很 before the adjective. To say by how much, add 一点儿 or 多了 after it. The negative is A 没有 B + adjective.",
+  "ex": [
+   [
+    "今天比昨天热。",
+    "Today is hotter than yesterday."
+   ],
+   [
+    "他比我高一点儿。",
+    "He's a little taller than me."
+   ]
+  ]
+ },
+ {
+  "id": "guo",
+  "lv": 2,
+  "t": "过 for experience",
+  "p": "Verb + 过",
+  "n": "过 says you've done something at some point in your life. The negative is 没 + verb + 过: never have.",
+  "ex": [
+   [
+    "我去过上海。",
+    "I've been to Shanghai."
+   ],
+   [
+    "我没吃过这个菜。",
+    "I've never had this dish."
+   ]
+  ]
+ },
+ {
+  "id": "zhengzai",
+  "lv": 2,
+  "t": "正在: in progress",
+  "p": "(正)在 + verb (+ 呢)",
+  "n": "Shows that an action is going on right now, or was going on at a moment in the past. 在 alone or 呢 alone also work.",
+  "ex": [
+   [
+    "我正在看书呢。",
+    "I'm reading right now."
+   ],
+   [
+    "你打电话的时候，我在洗澡。",
+    "When you called, I was taking a shower."
+   ]
+  ]
+ },
+ {
+  "id": "yao-le",
+  "lv": 2,
+  "t": "要……了: about to happen",
+  "p": "(快)要 + verb + 了",
+  "n": "Something is about to happen. 快要 stresses that it's very soon.",
+  "ex": [
+   [
+    "要下雨了。",
+    "It's going to rain."
+   ],
+   [
+    "火车快要开了。",
+    "The train is about to leave."
+   ]
+  ]
+ },
+ {
+  "id": "yinwei",
+  "lv": 2,
+  "t": "因为……所以……: because, so",
+  "p": "因为 cause，所以 result",
+  "n": "Cause comes first, then result. Either half can also be used on its own.",
+  "ex": [
+   [
+    "因为下雨，所以我们没去公园。",
+    "Because it rained, we didn't go to the park."
+   ],
+   [
+    "我今天很累，因为昨天睡得太晚了。",
+    "I'm tired today because I went to bed too late last night."
+   ]
+  ]
+ },
+ {
+  "id": "suiran",
+  "lv": 2,
+  "t": "虽然……但是……: although",
+  "p": "虽然 A，但是 / 可是 B",
+  "n": "“Although A, B.” Unlike English, Chinese keeps both words: 虽然 in the first half and 但是 or 可是 in the second.",
+  "ex": [
+   [
+    "虽然很累，但是我很高兴。",
+    "Although I'm tired, I'm happy."
+   ],
+   [
+    "这个手机虽然便宜，可是很好用。",
+    "This phone is cheap, but it works well."
+   ]
+  ]
+ },
+ {
+  "id": "de-degree",
+  "lv": 2,
+  "t": "得: how an action is done",
+  "p": "Verb + 得 + description",
+  "n": "得 after a verb describes how the action is done. With an object, either say the verb twice (他说汉语说得很好) or put the object first (他汉语说得很好).",
+  "ex": [
+   [
+    "他跑得很快。",
+    "He runs fast."
+   ],
+   [
+    "你汉语说得真好！",
+    "You speak Chinese really well!"
+   ]
+  ]
+ },
+ {
+  "id": "haishi",
+  "lv": 2,
+  "t": "还是 and 或者: or",
+  "p": "A 还是 B？ · A 或者 B",
+  "n": "Both mean “or.” 还是 is for questions that ask someone to choose; 或者 is for statements.",
+  "ex": [
+   [
+    "你喝茶还是喝咖啡？",
+    "Would you like tea or coffee?"
+   ],
+   [
+    "星期六或者星期天都可以。",
+    "Either Saturday or Sunday works."
+   ]
+  ]
+ },
+ {
+  "id": "yijing",
+  "lv": 2,
+  "t": "已经……了: already",
+  "p": "已经 + verb + 了",
+  "n": "“Already.” A 了 at the end almost always goes with it.",
+  "ex": [
+   [
+    "我已经吃饭了。",
+    "I've already eaten."
+   ],
+   [
+    "她已经到机场了。",
+    "She's already at the airport."
+   ]
+  ]
+ },
+ {
+  "id": "jiu-cai",
+  "lv": 2,
+  "t": "就 and 才: early or late",
+  "p": "Time + 就 / 才 + verb",
+  "n": "就 means earlier or sooner than expected, and usually comes with 了. 才 means later than expected, without 了.",
+  "ex": [
+   [
+    "他七点就来了。",
+    "He came as early as seven."
+   ],
+   [
+    "他十点才来。",
+    "He didn't come until ten."
+   ]
+  ]
+ },
+ {
+  "id": "cong-li",
+  "lv": 2,
+  "t": "从……到…… and 离: from, to, distance",
+  "p": "从 A 到 B · A 离 B + 远 / 近",
+  "n": "从……到…… marks a start and an end, in time or in space. 离 gives the distance between two places.",
+  "ex": [
+   [
+    "从我家到学校要二十分钟。",
+    "It takes twenty minutes to get from my home to school."
+   ],
+   [
+    "我家离公司很近。",
+    "My home is close to my office."
+   ]
+  ]
+ },
+ {
+  "id": "ba",
+  "lv": 3,
+  "t": "把: doing something to an object",
+  "p": "Subject + 把 + object + verb + result",
+  "n": "把 moves the object before the verb to say what happens to it. The verb can't stand alone: it needs something after it, such as a result, a direction or 了.",
+  "ex": [
+   [
+    "请把门关上。",
+    "Please close the door."
+   ],
+   [
+    "我把作业做完了。",
+    "I've finished my homework."
+   ]
+  ]
+ },
+ {
+  "id": "bei",
+  "lv": 3,
+  "t": "被: the passive",
+  "p": "Thing + 被 (+ doer) + verb + result",
+  "n": "The passive is used mostly for things that went wrong or were unwelcome. The doer can be left out.",
+  "ex": [
+   [
+    "我的自行车被人骑走了。",
+    "Someone rode off on my bike."
+   ],
+   [
+    "蛋糕被弟弟吃了。",
+    "The cake was eaten by my little brother."
+   ]
+  ]
+ },
+ {
+  "id": "result",
+  "lv": 3,
+  "t": "Result complements",
+  "p": "Verb + result (完, 懂, 到, 好 …)",
+  "n": "A second word after the verb says what the action achieved: 看完 finish reading, 听懂 understand by listening, 找到 find. The negative uses 没.",
+  "ex": [
+   [
+    "老师的话我听懂了。",
+    "I understood what the teacher said."
+   ],
+   [
+    "我没找到我的钥匙。",
+    "I didn't find my keys."
+   ]
+  ]
+ },
+ {
+  "id": "yuelaiyue",
+  "lv": 3,
+  "t": "越来越: more and more",
+  "p": "越来越 + adjective",
+  "n": "“More and more.” It often ends with 了.",
+  "ex": [
+   [
+    "天气越来越冷了。",
+    "The weather is getting colder and colder."
+   ],
+   [
+    "他的汉语越来越好。",
+    "His Chinese keeps getting better."
+   ]
+  ]
+ },
+ {
+  "id": "yibian",
+  "lv": 3,
+  "t": "一边……一边……: while",
+  "p": "一边 A 一边 B",
+  "n": "One person doing two things at the same time.",
+  "ex": [
+   [
+    "他一边吃饭一边看手机。",
+    "He looks at his phone while he eats."
+   ],
+   [
+    "我喜欢一边听音乐一边做作业。",
+    "I like listening to music while I do homework."
+   ]
+  ]
+ },
+ {
+  "id": "ruguo",
+  "lv": 3,
+  "t": "如果……就……: if, then",
+  "p": "如果 A，(subject) 就 B",
+  "n": "“If A, then B.” 就 goes before the verb in the second half, after its subject.",
+  "ex": [
+   [
+    "如果明天下雨，我们就不去了。",
+    "If it rains tomorrow, we won't go."
+   ],
+   [
+    "如果你有问题，就问我吧。",
+    "If you have a question, just ask me."
+   ]
+  ]
+ },
+ {
+  "id": "chule",
+  "lv": 3,
+  "t": "除了……以外: besides, except",
+  "p": "除了 A 以外，还 / 也 / 都 ……",
+  "n": "With 还 or 也 it means “besides A, also.” With 都 it means “everyone or everything except A.”",
+  "ex": [
+   [
+    "除了汉语以外，他还会说法语。",
+    "Besides Chinese, he can also speak French."
+   ],
+   [
+    "除了我以外，大家都去了。",
+    "Everyone went except me."
+   ]
+  ]
+ },
+ {
+  "id": "shi-de",
+  "lv": 3,
+  "t": "是……的: when, where, how",
+  "p": "是 + detail + verb + 的",
+  "n": "When everyone already knows an action happened, 是……的 asks or tells when, where, how or with whom it happened.",
+  "ex": [
+   [
+    "我是坐飞机来的。",
+    "I came by plane."
+   ],
+   [
+    "你是什么时候到的？",
+    "When did you arrive?"
+   ]
+  ]
+ },
+ {
+  "id": "direction",
+  "lv": 3,
+  "t": "Direction complements: 来 and 去",
+  "p": "Verb + 来 / 去 (进来, 出去, 回来 …)",
+  "n": "来 means toward the speaker, 去 away from the speaker. They combine with 进, 出, 上, 下, 回 and 过 after a verb.",
+  "ex": [
+   [
+    "请进来。",
+    "Please come in."
+   ],
+   [
+    "他从房间里走出去了。",
+    "He walked out of the room."
+   ]
+  ]
+ },
+ {
+  "id": "lian",
+  "lv": 3,
+  "t": "连……都: even",
+  "p": "连 A 都 / 也 + verb",
+  "n": "“Even A.” It points to an extreme case, and 都 or 也 always follows.",
+  "ex": [
+   [
+    "他忙得连饭都没吃。",
+    "He was so busy that he didn't even eat."
+   ],
+   [
+    "这个字连老师也不认识。",
+    "Even the teacher doesn't know this character."
+   ]
+  ]
+ },
+ {
+  "id": "budan",
+  "lv": 4,
+  "t": "不但……而且: not only … but also",
+  "p": "不但 A，而且 B",
+  "n": "Adds a second, stronger point. If both clauses share a subject, put 不但 after the subject; if the subjects differ, put it before the first one. 还 or 也 often joins 而且.",
+  "ex": [
+   [
+    "这家饭馆不但便宜，而且菜做得很地道。",
+    "This restaurant is not only cheap; the food is authentic too."
+   ],
+   [
+    "她不但会说英语，而且还会说法语。",
+    "She speaks not only English but also French."
+   ]
+  ]
+ },
+ {
+  "id": "jiran",
+  "lv": 4,
+  "t": "既然……就: since (now that)",
+  "p": "既然 A，(subject) 就 B",
+  "n": "A is a fact both speakers accept; B is the conclusion drawn from it. Compare 因为, which just gives a reason.",
+  "ex": [
+   [
+    "既然你已经决定了，我就不再劝你了。",
+    "Since you've already decided, I won't try to talk you out of it anymore."
+   ],
+   [
+    "既然下雨了，我们就在家看电影吧。",
+    "Since it's raining, let's watch a movie at home."
+   ]
+  ]
+ },
+ {
+  "id": "jishi",
+  "lv": 4,
+  "t": "即使……也: even if",
+  "p": "即使 A，(subject) 也 B",
+  "n": "B stays true even in the case of A, which may be imagined or real. 就算 means the same in speech.",
+  "ex": [
+   [
+    "即使明天下雪，比赛也会照常进行。",
+    "Even if it snows tomorrow, the game will go ahead as usual."
+   ],
+   [
+    "即使再忙，他每天也要给妈妈打个电话。",
+    "However busy he is, he calls his mom every day."
+   ]
+  ]
+ },
+ {
+  "id": "wulun",
+  "lv": 4,
+  "t": "无论 / 不管……都: no matter",
+  "p": "无论 / 不管 + question word or A 还是 B，都 B",
+  "n": "The first clause must leave the choice open, with a question word (什么, 谁, 怎么), an A 还是 B choice, or 多 + adjective. 不管 is more spoken.",
+  "ex": [
+   [
+    "无论遇到什么困难，她都不会放弃。",
+    "Whatever problems she runs into, she won't give up."
+   ],
+   [
+    "不管你什么时候来，我们都欢迎。",
+    "Whenever you come, you're welcome."
+   ]
+  ]
+ },
+ {
+  "id": "zhiyao",
+  "lv": 4,
+  "t": "只要……就: as long as",
+  "p": "只要 A，(subject) 就 B",
+  "n": "A is enough to make B happen. Compare 只有……才, where A is the only way.",
+  "ex": [
+   [
+    "只要每天坚持练习，你的口语就会越来越好。",
+    "As long as you keep practicing every day, your speaking will keep getting better."
+   ],
+   [
+    "只要不下雨，我们就去爬山。",
+    "As long as it doesn't rain, we'll go hiking."
+   ]
+  ]
+ },
+ {
+  "id": "zhiyou",
+  "lv": 4,
+  "t": "只有……才: only if",
+  "p": "只有 A，(subject) 才 B",
+  "n": "A is the one condition under which B happens. 才 is required in the second clause.",
+  "ex": [
+   [
+    "只有多听多说，才能学好一门语言。",
+    "Only by listening and speaking a lot can you learn a language well."
+   ],
+   [
+    "只有周末他才有时间陪孩子。",
+    "He only has time to be with his kids on weekends."
+   ]
+  ]
+ },
+ {
+  "id": "chufei",
+  "lv": 4,
+  "t": "除非……否则: unless",
+  "p": "除非 A，否则 B",
+  "n": "Unless A happens, B will. 否则 can be replaced by 不然 in speech.",
+  "ex": [
+   [
+    "除非你亲自去，否则这件事办不成。",
+    "Unless you go in person, this won't get done."
+   ],
+   [
+    "除非有特别的事，否则他从不迟到。",
+    "Unless something unusual comes up, he is never late."
+   ]
+  ]
+ },
+ {
+  "id": "yushi",
+  "lv": 4,
+  "t": "于是: so, and then",
+  "p": "A，于是 B",
+  "n": "B happens as a result of A, in a story about the past. It is not used for advice or plans, where 所以 fits instead.",
+  "ex": [
+   [
+    "我等了半个小时他还没来，于是就先走了。",
+    "I waited half an hour and he still hadn't come, so I left."
+   ],
+   [
+    "天越来越冷，于是她买了一件厚大衣。",
+    "It kept getting colder, so she bought a thick coat."
+   ]
+  ]
+ },
+ {
+  "id": "youyu",
+  "lv": 4,
+  "t": "由于: due to, because",
+  "p": "由于 A，(所以) B",
+  "n": "A more formal 因为, common in news and notices. It goes in the first clause only.",
+  "ex": [
+   [
+    "由于天气原因，航班推迟了两个小时。",
+    "Because of the weather, the flight was delayed by two hours."
+   ],
+   [
+    "由于他平时很努力，所以这次考得很好。",
+    "Because he always works hard, he did well on this test."
+   ]
+  ]
+ },
+ {
+  "id": "duiyu",
+  "lv": 4,
+  "t": "对于 and 关于: regarding, about",
+  "p": "关于 + topic；对于 + what an attitude is aimed at",
+  "n": "关于 names the subject matter (\"a book about…\"). 对于 introduces what someone has a view of or acts toward.",
+  "ex": [
+   [
+    "关于这个问题，我们明天再讨论。",
+    "We'll discuss this question tomorrow."
+   ],
+   [
+    "对于新来的同事，大家都很热情。",
+    "Everyone is warm toward new coworkers."
+   ]
+  ]
+ },
+ {
+  "id": "shenzhi",
+  "lv": 4,
+  "t": "甚至: even (going one step further)",
+  "p": "A，甚至 B",
+  "n": "B is a more extreme example of the same point. 都 or 也 often follows.",
+  "ex": [
+   [
+    "这个地方很少有人知道，甚至很多本地人都没去过。",
+    "Few people know this place; even many locals haven't been there."
+   ],
+   [
+    "他忙得甚至忘了吃午饭。",
+    "He was so busy he even forgot to eat lunch."
+   ]
+  ]
+ },
+ {
+  "id": "bing",
+  "lv": 4,
+  "t": "并 + 不 / 没: not at all, actually not",
+  "p": "subject + 并 + 不 / 没(有) + verb",
+  "n": "Strengthens a negative, usually to correct what someone assumed.",
+  "ex": [
+   [
+    "这道题并不难，你再仔细看看。",
+    "This question isn't actually hard; take another careful look."
+   ],
+   [
+    "我并没有说过这样的话。",
+    "I never said anything like that."
+   ]
+  ]
+ },
+ {
+  "id": "jianzhi",
+  "lv": 4,
+  "t": "简直: simply, practically",
+  "p": "简直 + exaggerated description",
+  "n": "Marks an exaggeration for effect, often with 太……了 or 跟……一样.",
+  "ex": [
+   [
+    "这里的风景简直太美了！",
+    "The scenery here is simply gorgeous!"
+   ],
+   [
+    "他的中文说得简直跟中国人一样。",
+    "His Chinese is practically like a native speaker's."
+   ]
+  ]
+ },
+ {
+  "id": "kongpa",
+  "lv": 4,
+  "t": "恐怕: I'm afraid, probably",
+  "p": "恐怕 + guess (usually unwelcome)",
+  "n": "Softens a guess that the listener may not like. It does not mean being scared here.",
+  "ex": [
+   [
+    "恐怕今天来不及了，我们明天再去吧。",
+    "I'm afraid there isn't time today; let's go tomorrow."
+   ],
+   [
+    "这么晚了，恐怕商店已经关门了。",
+    "It's so late that the store has probably closed."
+   ]
+  ]
+ },
+ {
+  "id": "jinguan",
+  "lv": 4,
+  "t": "尽管: although, despite",
+  "p": "尽管 A，(但是 / 还是) B",
+  "n": "Like 虽然, but more emphatic: B happens in spite of A.",
+  "ex": [
+   [
+    "尽管很累，她还是坚持跑完了全程。",
+    "Although she was tired, she kept going and finished the whole race."
+   ],
+   [
+    "尽管我们见面不多，但关系一直很好。",
+    "Though we don't see each other much, we've always been close."
+   ]
+  ]
+ },
+ {
+  "id": "bushi-ershi",
+  "lv": 4,
+  "t": "不是……而是: not … but rather",
+  "p": "不是 A，而是 B",
+  "n": "Rejects A and gives the real answer B.",
+  "ex": [
+   [
+    "他不是不想去，而是真的没有时间。",
+    "It's not that he doesn't want to go; he really has no time."
+   ],
+   [
+    "我们需要的不是更多的钱，而是更多的时间。",
+    "What we need is not more money but more time."
+   ]
+  ]
+ },
+ {
+  "id": "zaishuo",
+  "lv": 4,
+  "t": "再说: besides, what's more",
+  "p": "reason 1，再说 reason 2",
+  "n": "Adds one more reason, usually at the start of the second clause. Common in speech.",
+  "ex": [
+   [
+    "今天太晚了，再说外面还在下雨，你就住这儿吧。",
+    "It's too late today, and besides it's still raining outside, so just stay here."
+   ],
+   [
+    "这件衣服太贵了，再说我也不太喜欢这个颜色。",
+    "This piece of clothing is too expensive, and besides, I don't really like the color."
+   ]
+  ]
+ }
 ]

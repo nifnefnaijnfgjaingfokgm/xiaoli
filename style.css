@@ -248,3 +248,11 @@ kbd{display:inline-block;min-width:1.7em;text-align:center;padding:.05rem .4rem;
 [data-theme=contrast] .card,[data-theme=contrast] button,[data-theme=contrast] .btn,[data-theme=contrast] .tile{border-width:2px;border-color:#000}
 [data-theme=contrast] a{text-decoration-thickness:2px}
 .inkbd{margin-left:.35rem;background:transparent;color:inherit;border-color:currentColor;opacity:.8;font-size:.75rem}
+.lvl{display:inline-block;width:80px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;overflow:hidden}.lvl i{display:block;height:100%;width:0;background:var(--acc);transition:width .08s}
+.tonechart{display:flex;flex-wrap:wrap;gap:.4rem;margin:.3rem 0}
+.tonechart figure{margin:0;text-align:center;border:1px solid var(--line);border-radius:10px;padding:.2rem;background:var(--card)}
+.tonechart figure.tok{border-color:var(--good)}.tonechart figure.tno{border-color:var(--bad)}
+.tonechart .grid{stroke:var(--line);stroke-width:.6}.tonechart .want{fill:none;stroke:var(--muted);stroke-width:2.4;stroke-dasharray:5 4}
+.tonechart .you{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.tonechart figcaption{font-size:.8rem}
+.micout{font-size:1rem;font-weight:400;line-height:1.45;color:var(--ink)}.micout p{margin:.3rem 0}

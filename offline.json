@@ -11,6 +11,7 @@
 "js/pond.js",
 "js/prefs.js",
 "js/store.js",
+"js/tonecheck.js",
 "js/zh.js",
 "manifest.webmanifest",
 "style.css",
