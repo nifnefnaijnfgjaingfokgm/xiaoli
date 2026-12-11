@@ -42,6 +42,10 @@ for e in d:
     mean = clean(f['m']) or clean(sum((x['m'] for x in forms), []))
     rows.append([e['s'], f['t'] if f['t'] != e['s'] else '', f['i']['y'], mean,
                  min(lv) if lv else 0, min(ol) if ol else 0, e.get('q', 0), others[:3]])
+# Words whose only dictionary senses are "variant of …" get a meaning written here.
+FIX = {"纪录": "record (a world record, say); to record", "纯朴": "simple and honest; unaffected", "火暴": "fiery (temper); lively, booming (business)", "得意扬扬": "very pleased with oneself; smug", "做证": "to testify; to give evidence", "贤惠": "kind and capable (traditionally said of a wife)", "啰唆": "long-winded; to nag; fussy"}
+for r in rows:
+    if not r[3] and r[0] in FIX: r[3] = FIX[r[0]]
 # Everyday phrases the official lists split into single words.
 EXTRA = [['你好', '', 'nǐ hǎo', 'hello; hi', 0, 0, 0, []],
          ['您好', '', 'nín hǎo', 'hello (polite)', 0, 0, 0, []],

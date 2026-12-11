@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Xiaoli tests</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;margin:2rem;max-width:60rem}.pass{color:#16794a}.FAIL{color:#b3261e;font-weight:600}.skip{color:#777}pre{white-space:pre-wrap;font-size:12px;margin:.2rem 0 .6rem 1.5rem;color:#b3261e}</style>
+</head>
+<body>
+<h1>Xiaoli tests</h1>
+<p>Runs the same tests as GitHub does before each upload. Your saved progress is not touched.</p>
+<div id="out">Running…</div>
+<script type="module">
+  const out = document.getElementById('out');
+  try {
+    const { run } = await import('./all.js');
+    const results = await run(), failed = results.filter(r => !r.pass).length;
+    out.innerHTML = `<p id="summary" data-failed="${failed}"><b>${results.length - failed} of ${results.length} passed</b>${failed ? `, ${failed} failed` : ''}</p>` +
+      results.map(r => { const k = r.skipped ? 'skip' : r.pass ? 'pass' : 'FAIL'; return `<div class="${k}">${k} · ${r.name.replace(/</g, '&lt;')}</div>${r.error ? `<pre>${r.error.replace(/</g, '&lt;')}</pre>` : ''}`; }).join('');
+    window.testResults = results;
+  } catch (e) { out.innerHTML = `<p id="summary" data-failed="1" class="FAIL">The tests could not run: ${String(e).replace(/</g, '&lt;')}</p>`; window.testResults = [{ pass: false, error: String(e) }]; }
+</script>
+</body>
+</html>

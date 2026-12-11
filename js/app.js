@@ -4,6 +4,8 @@ import { createPond } from './pond.js';
 import { createPrefs } from './prefs.js';
 import { record, scoreTones, renderScore, surfaceTones } from './tonecheck.js';
 const prefs = createPrefs({ key: 'xiaoli', site: 'xiaoli', extraKeys: [['Enter', 'Check your answer'], ['P', 'Play the word again (after the answer shows)']] });
+import * as Log from './log.js';
+Log.init('xiaoli-log');
 import { esc, colorPy, colorHz, syllables, toneOf, plain, mark, pyMatches, makeDict, segment, addWords, voiceReady, say, hasVoice, loadWriter } from './zh.js';
 
 const app = document.getElementById('app');
@@ -310,9 +312,11 @@ pages.review = ([kind, l]) => {
     <details id="padbox"${S.padOpen ? ' open' : ''}><summary>Scratch pad: write the characters by hand</summary><div id="pad"></div></details>
     <p class="note">${prefs.keyHint().replace(/^Keys: \S+ shows/, 'Keys: Enter shows')}</p><p class="note swipehint">On a touch screen, swipe the card left for Again or right for Good once the answer shows.</p>`;
 };
+const logStack = [];
 pages.review.after = () => {
   const doUndo = () => {
     const k = undo(); if (!k) return;
+    const le = logStack.pop(); if (le) Log.drop(le);
     session.queue = session.queue.filter(x => x !== k); session.queue.unshift(k); session.done = Math.max(0, session.done - 1);
     updateDue(); show();
   };
@@ -340,7 +344,14 @@ pages.review.after = () => {
     say(kind === 'g:' ? G.get(key).zh : key);
   };
   $('#pyf').onsubmit = ev => { ev.preventDefault(); reveal(); };
-  const doGrade = g => { grade(k, g); session.queue.shift(); session.done++; requeue(); updateDue(); show(); };
+  const shownAt = Date.now(), wasNew = !S.cards[k]?.reps;
+  const doGrade = g => {
+    const typed = $('#pyin')?.value.trim();
+    logStack.push(Log.add({ id: kind === 'g:' ? k : key, kind: kind === 'w:' ? 'r' : kind[0], score: g, ms: Date.now() - shownAt,
+      given: typed || undefined, want: typed ? (kind === 'g:' ? G.get(key)?.zh : W(key)?.py) : undefined, extra: { st: wasNew ? 0 : 2 } }));
+    if (logStack.length > 20) logStack.shift();
+    grade(k, g); session.queue.shift(); session.done++; requeue(); updateDue(); show();
+  };
   app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => doGrade(Number(b.dataset.g)));
   prefs.swipe(app.querySelector('.card'), () => !$('#ans').hidden, doGrade);
   keyHandler = ev => {
@@ -435,6 +446,7 @@ pages.placement.after = () => {
   }
   app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
     if (b.dataset.o === place.q.right) place.right++;
+    Log.add({ id: place.q.w[0], kind: 'placement', score: b.dataset.o === place.q.right });
     place.i++;
     if (place.i === 5) {
       place.results[place.lv] = place.right;
@@ -464,12 +476,96 @@ pages.stats = () => {
       <div class="card"><b>${s.reviews30}</b><small>reviews in 30 days</small></div>
       <div class="card"><b>${Object.keys(S.read).length}</b><small>texts read</small></div>
     </div>
+    <p><a class="btn pri" href="#/insights">Insights: what your mistakes have in common →</a></p>
     <h2>Reviews per day, last 30 days</h2>${bars(s.days.map(d => s.per[d]), max, s.days)}
     <h2>Coming due, next 14 days</h2>${bars(s.forecast, fmax, s.forecast.map((_, i) => i === 0 ? 'today' : 'in ' + i + ' d'))}
     <p class="note">The first bar includes overdue cards.</p>
     <h2>By card type</h2><table>${byKind}</table>
     <h2>Words learned by level</h2><table>${lv}</table>`;
 };
+
+// ---- insights ----
+// What your mistakes have in common (inspage.js lays it out, insights.js does the statistics). Each word is described
+// by its HSK level, length, characters and tones; grammar sentences by their lesson.
+const ORD = ['', '1st', '2nd', '3rd', '4th', 'neutral'];
+const toneName = t => t === 5 ? 'the neutral tone' : `a ${ORD[t]}-tone syllable`;
+function describeItem(itemId) {
+  const f = [];
+  if (itemId.startsWith('g:')) {
+    const g = G.get(itemId.slice(2)); if (!g) return { features: [] };
+    f.push(['gl:' + g.lesson.id, `sentences for “${g.lesson.t}”`, 'grammar'], ['hsk' + g.lesson.lv, lvName(g.lesson.lv) + ' words and grammar', 'level']);
+    return { features: f };
+  }
+  if (itemId.startsWith('text:')) { const t = texts.find(x => x.id === itemId.slice(5)); return { features: t ? [['hsk' + t.lv, lvName(t.lv) + ' words and grammar', 'level']] : [] }; }
+  const e = W(itemId); if (!e) return { features: [] };
+  const ch = [...e.s], tones = syllables(e.py).map(toneOf), n = ch.length;
+  if (e.lv) f.push(['hsk' + e.lv, lvName(e.lv) + ' words and grammar', 'level']);
+  f.push(['len' + Math.min(n, 3), n === 1 ? 'one-character words' : n === 2 ? 'two-character words' : 'words of three or more characters', 'length']);
+  for (const c of ch) if (/[㐀-鿿]/.test(c)) f.push(['c:' + c, `words with ${c}`, 'char']);
+  if (tones.length === n) {
+    for (const t of new Set(tones)) f.push(['t' + t, `words with ${toneName(t)}`, 'tone']);
+    for (let i = 1; i < tones.length; i++) f.push([`tp${tones[i - 1]}${tones[i]}`, `${ORD[tones[i - 1]]} tone then ${ORD[tones[i]]} tone`, 'tonepair']);
+  }
+  return { features: f };
+}
+const itemLabel = itemId => itemId.startsWith('g:') ? hz(itemId.slice(2)) : itemId.startsWith('text:') ? (texts.find(x => x.id === itemId.slice(5))?.title || itemId) : hz(itemId);
+const itemHref = itemId => itemId.startsWith('g:') ? (G.get(itemId.slice(2)) ? '#/grammar/' + G.get(itemId.slice(2)).lesson.id : null)
+  : itemId.startsWith('text:') ? '#/read/' + itemId.slice(5) : W(itemId) ? '#/w/' + encodeURIComponent(itemId) : null;
+// Tone mix-ups: in tone answers (the drill, Tone Fishing, the daily tone question), which tone you picked for which.
+function toneMix(answers) {
+  const m = new Map(); let n = 0, syl = 0;
+  for (const a of answers) {
+    if (a.kind !== 'tone' || !a.given || !a.want || a.given.length !== a.want.length || !/^[1-5]+$/.test(a.given + a.want)) continue;
+    n++; for (let i = 0; i < a.want.length; i++) { syl++; if (a.given[i] !== a.want[i]) { const k = a.want[i] + a.given[i]; m.set(k, (m.get(k) || 0) + 1); } }
+  }
+  return { n, syl, pairs: [...m].sort((a, b) => b[1] - a[1]) };
+}
+// Typed pinyin on review cards, checked whatever grade you gave: right, right sounds with wrong tones, or other.
+function typedPinyin(answers) {
+  const r = { n: 0, right: 0, tones: 0, other: 0 };
+  for (const a of answers) {
+    if ((a.kind !== 'r' && a.kind !== 'p') || !a.given || !a.want || /[㐀-鿿]/.test(a.given)) continue;
+    r.n++; if (pyMatches(a.given, a.want)) r.right++; else if (pyMatches(a.given, a.want, false)) r.tones++; else r.other++;
+  }
+  return r;
+}
+function insightsExtras(answers) {
+  const tm = toneMix(answers), tp = typedPinyin(answers), pc = v => Math.round(v * 100) + '%';
+  const tname = d => d === '5' ? 'neutral' : ORD[d];
+  return `<div class="ins-grid"><div class="card"><h2>Tone mix-ups</h2>${tm.n ? `<p class="ins-small muted">From ${tm.n} tone answers (${tm.syl} syllables): the tone a syllable has, and the one you picked instead.</p>
+    ${tm.pairs.length ? `<table class="ins-tbl"><thead><tr><th>Tone</th><th>Picked as</th><th>Times</th></tr></thead><tbody>${tm.pairs.slice(0, 6).map(([k, c]) => `<tr><td><span class="t${k[0]}">${tname(k[0])}</span></td><td><span class="t${k[1]}">${tname(k[1])}</span></td><td>${c}</td></tr>`).join('')}</tbody></table>
+    ${tm.pairs[0] && ['23', '32'].includes(tm.pairs[0][0]) ? '<p class="ins-small">2nd and 3rd tones are the pair learners mix up most: both start low. A 2nd tone rises straight up; a 3rd tone dips first, and before another 3rd tone it is said as a 2nd.</p>' : ''}` : '<p>No tone picked wrong yet.</p>'}`
+    : '<p class="muted">No tone answers yet. The tone drill and Tone Fishing show these.</p>'}</div>
+  <div class="card"><h2>Typed pinyin</h2>${tp.n ? `<p class="ins-small muted">Pinyin you typed on review cards, checked whatever grade you gave.</p><table class="ins-tbl"><tbody>
+    <tr><td>Right, tones too</td><td>${tp.right}</td><td>${pc(tp.right / tp.n)}</td></tr><tr><td>Right sounds, wrong tones</td><td>${tp.tones}</td><td>${pc(tp.tones / tp.n)}</td></tr><tr><td>Different sounds</td><td>${tp.other}</td><td>${pc(tp.other / tp.n)}</td></tr></tbody></table>
+    ${tp.tones > tp.other && tp.tones >= 5 ? '<p class="ins-small">Most of your typed slips are tones, not sounds: the tone drill targets exactly that.</p>' : ''}`
+    : '<p class="muted">No typed pinyin yet. Typing the pinyin before you reveal a card adds it here.</p>'}</div></div>`;
+}
+// Two words side by side, characters they share highlighted.
+function compareWords(a, b) {
+  const side = (x, other) => { const e = W(x); if (!e) return `<div><span class="big" lang="zh-CN">${esc(hz(x))}</span></div>`;
+    const o = new Set([...other]);
+    return `<div><a class="big" lang="zh-CN" href="#/w/${encodeURIComponent(x)}">${[...hz(x)].map((c, i) => o.has([...x][i]) ? `<mark>${esc(c)}</mark>` : esc(c)).join('')}</a><p>${colorPy(e.py)}</p><p class="ins-small">${esc(shortMeaning(e.m))}</p></div>`; };
+  return `<div class="ins-cmp">${side(a, b)}${side(b, a)}</div>`;
+}
+// Review these: the items' started cards, as a review session right now (it counts as a normal review).
+function practiceItems(items) {
+  const keys = [];
+  for (const it of items) for (const k of it.startsWith('g:') ? [it] : [id(it), 'p:' + it]) if (S.cards[k]?.reps) keys.push(k);
+  if (!keys.length) return 0;
+  session = { l: 0, queue: shuffle(keys).slice(0, 60), done: 0 };
+  location.hash = '#/review/insights';
+  return keys.length;
+}
+let insMod = null;
+const insSite = () => ({ app, esc, describe: describeItem, label: itemLabel, href: itemHref, lang: 'zh-CN',
+  family: { level: 'HSK level', length: 'Word length', char: 'Characters', tone: 'Tones', tonepair: 'Tone pairs', grammar: 'Grammar', time: 'Time of day', session: 'Long sessions' },
+  kind: { r: 'Review: read it', p: 'Review: say it in Chinese', g: 'Review: grammar sentences', meaning: 'Meanings (games)', tone: 'Tones (drill and games)', write: 'Writing', build: 'Sentence building', match: 'Word Match', readq: 'Reading questions', placement: 'Placement test' },
+  intro: 'What your mistakes have in common: characters, tones, tone pairs, HSK levels, grammar lessons, time of day and more, from every answer you give (reviews, drills, games, writing and reading questions).',
+  examples: 'groups you miss more often than your mix of exercises predicts (words with a 3rd tone, say, or with one character), the tones you mix up, words you pick for each other',
+  isItem: x => !!W(x), itemOf: x => W(x) ? x : null, compare: compareWords, extras: insightsExtras, practice: practiceItems });
+pages.insights = async ([p]) => { insMod ||= await import('./inspage.js'); return insMod.render(insSite(), p); };
+pages.insights.after = () => insMod?.after(insSite());
 
 // ---- tone drill ----
 let drill = { n: 0, right: 0 };
@@ -498,9 +594,10 @@ pages.tones = () => {
     <p class="note">Tones: <span class="t1">1st high ā</span> · <span class="t2">2nd rising á</span> · <span class="t3">3rd dipping ǎ</span> · <span class="t4">4th falling à</span> · <span class="t5">neutral a</span>. Marks show each syllable's own tone; in speech, tone changes (like 你好 nǐ hǎo said as ní hǎo) apply.</p>`;
 };
 pages.tones.after = () => {
-  say(drill.q.e.s);
+  say(drill.q.e.s); const t0 = Date.now();
   const answer = b => {
     const ok = b.dataset.t === drill.q.right;
+    Log.add({ id: drill.q.e.s, kind: 'tone', score: ok, ms: Date.now() - t0, given: b.dataset.t, want: drill.q.right });
     drill.n++; if (ok) drill.right++;
     app.querySelectorAll('[data-t]').forEach(x => { x.disabled = true; if (x.dataset.t === drill.q.right) x.classList.add('right'); });
     if (!ok) b.classList.add('wrong');
@@ -567,6 +664,7 @@ pages.read.after = ([tid]) => {
   };
   app.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
     const ok = b.dataset.c === '0';
+    Log.add({ id: 'text:' + t.id, kind: 'readq', score: ok, extra: { q: Number(b.dataset.q) } });
     app.querySelectorAll(`[data-q="${b.dataset.q}"]`).forEach(x => { x.disabled = true; if (x.dataset.c === '0') x.classList.add('right'); });
     if (!ok) b.classList.add('wrong');
   });
@@ -622,7 +720,7 @@ pages.about.after = () => {
   $('#ret').onchange = e => { S.retention = Number(e.target.value); save(); };
   $('#import').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { const o = JSON.parse(await f.text()); if (!o || typeof o.cards !== 'object') throw 0; replaceAll(o); updateDue(); $('#datamsg').textContent = 'Progress imported.'; }
+    try { const o = JSON.parse(await f.text()); if (!o || typeof o.cards !== 'object') throw 0; const { log, ...rest } = o; replaceAll(rest); if (log) Log.importAll(log); updateDue(); $('#datamsg').textContent = 'Progress imported.'; }
     catch { $('#datamsg').textContent = "That file isn't a Xiaoli progress file."; }
   };
   $('#offline').onclick = async () => {
@@ -637,11 +735,11 @@ pages.about.after = () => {
   const clear = $('#clearflags'); if (clear) clear.onclick = () => { S.flags = []; save(); show(); };
   $('#export').onclick = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...S, log: Log.exportAll() }, null, 1)], { type: 'application/json' }));
     a.download = `xiaoli-progress-${new Date().toLocaleDateString('en-CA')}.json`; a.click();
   };
   $('#wipe').onclick = e => {
-    if (e.target.dataset.sure) { reset(); updateDue(); show(); }
+    if (e.target.dataset.sure) { reset(); Log.clear(); updateDue(); show(); }
     else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase everything'; }
   };
 };
@@ -680,6 +778,7 @@ pages.write.after = async () => {
     onLoadCharDataError: () => { $('#wfb').innerHTML = `<p class="no">No stroke data for ${esc(c)}, or you're offline.</p><button class="pri" id="wnext">Next</button>`; $('#wnext').onclick = () => { writeQ.done = true; show(); }; } });
   const finish = (clean, msg) => {
     if (writeQ.done) return;
+    Log.add({ id: writeQ.c, kind: 'write', score: clean });
     writeQ.done = true; S.writes ||= {}; const r = S.writes[writeQ.c] ||= { tries: 0, clean: 0 };
     r.tries++; if (clean) r.clean++; writeQ.score[1]++; if (clean) writeQ.score[0]++; save();
     $('#wfb').innerHTML = `${msg}<div class="row" style="justify-content:center"><button class="pri" id="wnext">Next character</button><a class="btn" href="#/w/${encodeURIComponent(writeQ.w)}">Word page</a></div>`;
@@ -699,21 +798,29 @@ const gamePool = () => {
   return studied.length >= 30 ? studied : rows.filter(r => r[4] >= 1 && r[4] <= Math.max(2, S.level) && !/surname|variant/i.test(r[3])).map(r => W(r[0]));
 };
 function meaningQ(pool, rnd = Math.random) {
-  const pick = shuffle(pool, rnd).slice(0, 12), right = pick[0], opts = [shortMeaning(right.m)];
-  for (const e of pick.slice(1)) { const m = shortMeaning(e.m); if (!opts.includes(m)) opts.push(m); if (opts.length === 4) break; }
-  return { e: right, prompt: `<div class="big" lang="zh-CN">${esc(hz(right.s))}</div>`, opts: shuffle(opts, rnd), right: opts[0] };
+  const pick = shuffle(pool, rnd).slice(0, 12), right = pick[0], opts = [shortMeaning(right.m)], who = new Map([[opts[0], right.s]]);
+  for (const e of pick.slice(1)) { const m = shortMeaning(e.m); if (!opts.includes(m)) { opts.push(m); who.set(m, e.s); } if (opts.length === 4) break; }
+  return { kind: 'meaning', who, e: right, prompt: `<div class="big" lang="zh-CN">${esc(hz(right.s))}</div>`, opts: shuffle(opts, rnd), right: opts[0] };
 }
 function toneQ(pool, rnd) {
   let e; do { e = pool[Math.floor(rnd() * pool.length)]; } while (!/^[a-zü āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]+$/i.test(e.py) || syllables(e.py).length > 3);
   const base = syllables(e.py).map(s => plain(s)), right = syllables(e.py).map(toneOf).join(''), opts = new Set([right]);
   while (opts.size < 4) opts.add([...right].map(x => rnd() < 0.6 ? 1 + Math.floor(rnd() * 4) : x).join(''));
   const label = t => [...t].map((x, i) => mark(base[i], Number(x))).join(' ');
-  return { e, prompt: `<div class="big" lang="zh-CN">${esc(hz(e.s))}</div><p>Which tones? ${sayBtn(e.s)}</p>`, opts: shuffle([...opts], rnd).map(label), right: label(right) };
+  const digits = new Map([...opts].map(t => [label(t), t]));
+  return { kind: 'tone', digits, e, prompt: `<div class="big" lang="zh-CN">${esc(hz(e.s))}</div><p>Which tones? ${sayBtn(e.s)}</p>`, opts: shuffle([...opts], rnd).map(label), right: label(right) };
+}
+// A multiple-choice answer for the log: the word picked (meanings) or the tones picked (tones).
+function logChoice(q, picked, ok, ms) {
+  const tone = q.kind === 'tone';
+  Log.add({ id: q.e.s, kind: q.kind, score: ok, ms, given: tone ? q.digits.get(picked) : q.who?.get(picked), want: tone ? q.digits.get(q.right) : q.e.s });
 }
 const mcq = q => `${q.prompt}<div class="choices col">${q.opts.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
 function bindMcq(q, done) {
+  const t0 = Date.now();
   app.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
     const ok = b.dataset.o === q.right;
+    logChoice(q, b.dataset.o, ok, Date.now() - t0);
     app.querySelectorAll('[data-o]').forEach(x => { x.disabled = true; if (x.dataset.o === q.right) x.classList.add('right'); });
     if (!ok) b.classList.add('wrong');
     done(ok);
@@ -791,6 +898,7 @@ function pondAfter() {
   let busy = false;
   const P = createPond($('#pond'), { onTap: f => {
     if (busy) return;
+    Log.add({ id: pond.q.right.s, kind: 'meaning', score: f.e === pond.q.right, given: f.e.s, want: pond.q.right.s });
     if (f.e === pond.q.right) {
       busy = true; P.feed(f); pond.score++; $('#kscore').textContent = pond.score;
       $('#kfb').innerHTML = `✓ <span lang="zh-CN">${esc(hz(f.e.s))}</span> ${esc(f.e.py)}: ${esc(shortMeaning(f.e.m))}`;
@@ -824,6 +932,7 @@ function fishingAfter() {
   let busy = false;
   const P = createPond($('#pond'), { onTap: f => {
     if (busy) return;
+    logChoice(fishing.q, f.label, f.label === fishing.q.right, 0);
     if (f.label === fishing.q.right) {
       busy = true; P.hook(f); fishing.score++; $('#fscore').textContent = fishing.score;
       $('#ffb').innerHTML = `✓ Hooked it! <span lang="zh-CN">${esc(hz(fishing.q.e.s))}</span> is ${esc(fishing.q.right)}.`;
@@ -901,6 +1010,8 @@ async function dailyAfter() {
   const fb = $('#dfb');
   const step = (ok, msg) => {
     if (fb.querySelector('#dnext')) return;
+    if (daily.i === 3) Log.add({ id: daily.write.s, kind: 'write', score: ok });
+    if (daily.i === 4) Log.add({ id: 'g:' + daily.ex[0], kind: 'build', score: ok });
     daily.res.push(ok); daily.i++;
     fb.innerHTML = msg + `<button class="pri" id="dnext">${daily.i < 5 ? 'Next' : 'See score'}</button>`;
     if (daily.i === 5) { S.daily ||= {}; S.daily[daily.date] = { score: daily.res.filter(Boolean).length, res: daily.res }; save(); }
@@ -975,6 +1086,8 @@ function matchAfter() {
     const side = b.dataset.l != null ? 'l' : 'r', e = side === 'l' ? match.left[b.dataset.l] : match.right[b.dataset.r];
     if (side === 'l') say(e.s);
     if (!sel || sel.side === side) { app.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); sel = { side, e, b }; b.classList.add('sel'); return; }
+    const word = side === 'l' ? e : sel.e, meant = side === 'l' ? sel.e : e;
+    Log.add({ id: word.s, kind: 'match', score: sel.e === e, given: meant.s, want: word.s });
     if (sel.e === e) {
       sel.b.classList.add('gone'); b.classList.add('gone'); sel = null;
       if (++match.done === 6) { clearInterval(tick); match.over = true; match.time = Math.round((Date.now() - match.start) / 1000) + match.miss * 2; S.best ||= {}; match.best = !S.best.match || match.time < S.best.match; if (match.best) S.best.match = match.time; save(); show(); }
@@ -1005,7 +1118,7 @@ async function show() {
   app.innerHTML = await page(args);
   prefs.markNav(a => { const h = a.getAttribute('href').replace(/^#\/?/, '').split('/')[0]; return h === name || (h === 'hsk' && name === 'w'); });
   const titles = { '': '', hsk: 'Words', w: args[0] ? decodeURIComponent(args[0]) : '', review: 'Review', tones: 'Tones', read: args[0] ? texts.find(t => t.id === args[0])?.title : 'Read',
-    grammar: args[0] ? grammar.find(g => g.id === args[0])?.t : 'Grammar', play: 'Play', write: 'Writing practice', placement: 'Placement test', stats: 'Stats', about: 'About' };
+    grammar: args[0] ? grammar.find(g => g.id === args[0])?.t : 'Grammar', play: 'Play', write: 'Writing practice', placement: 'Placement test', stats: 'Stats', insights: 'Insights', about: 'About' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Xiaoli 小鲤';
   if (page.after) await page.after(args);
 }

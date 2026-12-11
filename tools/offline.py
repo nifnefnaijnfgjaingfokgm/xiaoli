@@ -1,7 +1,7 @@
 """Write offline.json: every file the site needs, for "Save the site for offline use".
 Usage (from the repo root): python -I tools/offline.py"""
 import json, os
-skip_dirs = {'.git', 'tools', '.claude'}
+skip_dirs = {'.git', 'tools', '.claude', 'tests', '.github'}
 files = ['./']
 for root, dirs, names in os.walk('.'):
     dirs[:] = [d for d in dirs if d not in skip_dirs]
