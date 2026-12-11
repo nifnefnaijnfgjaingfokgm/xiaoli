@@ -1,4 +1,4 @@
-# Automated checks on every upload: scheduling, the answer log, the Insights statistics and the study data
+# Automated checks on every upload, then publishing if they pass: scheduling, the answer log, the Insights statistics and the study data
 # (tests/run.mjs), then a real-browser run (tests/browser.mjs): the test page, the main pages without errors, and
 # Insights finding a weakness in a simulated answer log.
 name: Check
@@ -28,3 +28,22 @@ jobs:
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.49.1 || { echo "::error::npm install playwright failed"; exit 1; }
           npx playwright install --with-deps chromium || { echo "::error::playwright install chromium failed"; exit 1; }
           node tests/browser.mjs
+  # Publishing waits for the tests: a failing check leaves the live site as it was.
+  # (Pages is set to "GitHub Actions"; the repository variable DEPLOY_AFTER_TESTS turns this on.)
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_AFTER_TESTS == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -63,6 +63,14 @@ try {
     if (!pats.some(p => SITE_CHECKS.weakness.test(p))) fail(`Insights didn't find the simulated weakness; patterns shown: ${pats.join(' | ') || 'none'}`);
     else console.log(`ok    Insights found the simulated weakness (${pats.join(' | ')})`);
     for (const p of ['/90', '/30']) { await page.evaluate(x => { location.hash = '#/insights' + x; }, p); await page.waitForTimeout(300); }
+    // Optional: a page outside Insights that should show the same weakness (Hydride & Seek's Today panel).
+    if (SITE_CHECKS.weakOn) {
+      const [hash, sel] = SITE_CHECKS.weakOn;
+      await page.evaluate(x => { location.hash = x; }, hash);
+      const shown = await page.waitForSelector(sel, { timeout: 10000 }).then(el => el.textContent()).catch(() => '');
+      if (!SITE_CHECKS.weakness.test(shown)) fail(`${hash} didn't show the weakness in ${sel}; it showed: ${shown || 'nothing'}`);
+      else console.log(`ok    ${hash} shows the weakness (${shown.trim().slice(0, 80)})`);
+    }
     if (errors.length) errors.forEach(e => fail(e)); else console.log('ok    no errors on Insights');
     await context.close();
   }
