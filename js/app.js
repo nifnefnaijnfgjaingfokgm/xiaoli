@@ -12,6 +12,21 @@ const app = document.getElementById('app');
 const $ = (s, el = document) => el.querySelector(s);
 const LEVELS = [1, 2, 3, 4, 5, 6, 7];
 const lvName = l => l === 7 ? 'HSK 7–9' : 'HSK ' + l;
+// Official HSK 3.0 (2021) entry counts per level, and the new characters each level adds.
+const HSK_WORDS = { 1: 500, 2: 772, 3: 973, 4: 1000, 5: 1071, 6: 1140, 7: 5636 };
+const HSK_CHARS = { 1: 300, 2: 300, 3: 300, 4: 300, 5: 300, 6: 300, 7: 1200 };
+let newCharsMemo;
+const newChars = l => {
+  if (!newCharsMemo) {
+    newCharsMemo = {}; const seen = new Set();
+    for (const x of LEVELS) {
+      const n = new Set();
+      for (const r of rows) if (r[4] === x) for (const c of r[0]) if (/\p{Script=Han}/u.test(c) && !seen.has(c)) n.add(c);
+      n.forEach(c => seen.add(c)); newCharsMemo[x] = n.size;
+    }
+  }
+  return newCharsMemo[l];
+};
 
 // Carp → dragon: ranks by the number of words learned (reviewed at least once into a day or more).
 const RANKS = [[0, '鱼苗', 'Fry'], [50, '小鲤', 'Little carp'], [150, '红鲤', 'Red carp'], [300, '金鲤', 'Golden carp'],
@@ -162,7 +177,7 @@ pages[''] = () => {
   const fishPos = Math.min(92, 6 + 86 * Math.log1p(n) / Math.log1p(top));
   const tiles = LEVELS.map(l => {
     const ws = rows.filter(x => x[4] === l), k = ws.filter(x => isLearned(S.cards[id(x[0])])).length;
-    return `<a class="tile" href="#/hsk/${l}"><b>${lvName(l)}</b><small>${ws.length} words · ${k} learned</small><div class="bar"><i style="width:${(100 * k / ws.length).toFixed(1)}%"></i></div></a>`;
+    return `<a class="tile" href="#/hsk/${l}"><b>${lvName(l)}</b><small>${ws.length} words · ${newChars(l)} characters · ${k} learned</small><div class="bar"><i style="width:${(100 * k / ws.length).toFixed(1)}%"></i></div></a>`;
   }).join('');
   return `<section class="card hero">
     <div class="fall" aria-hidden="true"><div class="gate">龙门</div>${RANKS.slice(1).map(x => `<div class="lvl" style="bottom:${6 + 86 * Math.log1p(x[0]) / Math.log1p(top)}%"></div>`).join('')}<div class="fish" style="bottom:${fishPos}%">${r === RANKS.length - 1 ? '🐉' : '🐟'}</div></div>
@@ -203,7 +218,8 @@ pages.hsk = ([l]) => {
   const list = rows.filter(r => r[4] === l).map(r => W(r[0]));
   return `<h1>${lvName(l)} words</h1>
     <div class="row">${LEVELS.map(x => `<a class="btn${x === l ? ' pri' : ''}" href="#/hsk/${x}">${lvName(x)}</a>`).join('')}</div>
-    <p class="muted">${list.length} words, most common first. <a href="#/review/hsk/${l}">Study this list</a></p>${wordTable(list)}`;
+    <p class="muted">${list.length} words and ${newChars(l)} new characters, most common first. <a href="#/review/hsk/${l}">Study this list</a></p>
+    <p class="note">The official HSK 3.0 list has ${HSK_WORDS[l]} entries and ${HSK_CHARS[l]} characters at this level. The word counts differ a little: the official list sometimes combines two forms in one entry (爸爸 and 爸), and some words appear at more than one level. Here each written word appears once, at its lowest level.</p>${wordTable(list)}`;
 };
 
 pages.w = ([w]) => {
