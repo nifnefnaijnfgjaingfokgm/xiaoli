@@ -53,3 +53,7 @@ python -I -X utf8 tools/build_words.py path/to/complete.min.json data/words.json
 - **HSK 4 grammar:** 17 new lessons (不但……而且, 既然, 即使, 无论, 只要, 只有, 除非, 于是, 由于, 对于/关于, 甚至, 并不, 简直, 恐怕, 尽管, 不是……而是, 再说).
 - **Reading:** 12 new original texts, three at each level from HSK 1 to HSK 4 (25 in all).
 - **Customize panel and phone header:** see About → Customize; shared with Hydride & Seek through `js/prefs.js`.
+
+## Pages for search engines
+
+Search engines don't index the app's `#/` addresses, so `p/` holds plain copies of the content and `sitemap.xml` lists them. After changing anything in `data/`, run `python -I -X utf8 tools/build_static.py` and commit the result; the automated check fails if they are out of date.

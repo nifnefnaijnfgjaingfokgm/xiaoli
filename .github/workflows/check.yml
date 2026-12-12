@@ -23,6 +23,10 @@ jobs:
           node-version: 22
       - name: Unit tests (scheduling, answer log, Insights, data)
         run: node tests/run.mjs
+      - name: Search-engine pages (p/, sitemap.xml) match the data
+        run: |
+          python3 -I tools/build_static.py
+          [ -z "$(git status --porcelain p sitemap.xml)" ] || { echo "::error::p/ is out of date: run tools/build_static.py and commit the result"; git status --porcelain p sitemap.xml | head; exit 1; }
       - name: Real browser (pages, Insights)
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.49.1 || { echo "::error::npm install playwright failed"; exit 1; }
