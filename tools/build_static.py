@@ -105,7 +105,7 @@ def page(path, title, desc, body):
 <link rel="icon" href="{up}icon.svg" type="image/svg+xml"><link rel="stylesheet" href="{up}p/p.css"><script src="{up}p/count.js" defer></script></head><body>
 <p class="muted"><a href="{up}">Xiaoli 小鲤</a> · <a href="{up}p/">All words, grammar and texts</a></p>
 {body}
-<p class="muted">Word data: complete-hsk-vocabulary (MIT) and CC-CEDICT (CC BY-SA 4.0). Lessons and texts were written for this site and have not yet been reviewed by a native teacher. <a href="{up}#/about">Sources, and how to flag a mistake</a>.</p>
+<p class="muted">Word data: complete-hsk-vocabulary (MIT) and CC-CEDICT (CC BY-SA 4.0). Lessons and texts were written for this site and have not yet been reviewed by a native teacher. <a href="{up}#/about">Sources, and how to flag a mistake</a>.<br>© 2026 Xiaoli. All rights reserved, except <a href="{up}#/about">openly licensed data</a>.</p>
 </body></html>
 """
     f = SITE / path
