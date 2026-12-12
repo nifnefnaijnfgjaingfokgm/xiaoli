@@ -713,7 +713,7 @@ pages.about = () => {
   <div>${S.flags.length ? `<ol>${S.flags.map(f => `<li><b>${esc(f.where)}</b>${f.note ? ': ' + esc(f.note) : ''} <span class="muted">(${esc(f.at)})</span></li>`).join('')}</ol>
     <div class="row"><button id="copyflags">Copy flags</button><button id="clearflags">Clear flags</button></div>` : '<p class="muted">No flags yet.</p>'}</div>
   <h2>Your data</h2>
-  <p>Progress is saved only in this browser, with no account or tracking. Speech uses your device's own voices.</p>
+  <p>Progress is saved only in this browser, with no account. Visits are counted anonymously with <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>: no cookies, and nothing that identifies you or what you type. Speech uses your device's own voices.</p>
   <p>Moving to another device: export here, then import there. The 🎤 check does two things at once. Tone checking runs entirely on your device: the recording is analyzed in the page and never saved or sent. Syllable checking uses your browser's speech recognition where it exists, which may send audio to the browser maker (Google for Chrome, Apple for Safari).</p>
   <div class="row"><button id="export">Export progress</button><label class="btn">Import progress<input type="file" id="import" accept="application/json" hidden></label><button id="offline">Save the site for offline use</button><button id="wipe">Reset all progress</button></div>
   <p id="datamsg" class="note"></p>

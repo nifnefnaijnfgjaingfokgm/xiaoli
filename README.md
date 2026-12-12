@@ -7,7 +7,7 @@ A free Mandarin Chinese study site. In the legend, a carp that leaps the Dragon 
 - **Stroke order:** animation and a writing quiz for every character (Hanzi Writer).
 - **Tones:** a drill that asks for each word's tones, with audio where the device has a Chinese voice.
 - **Read:** original graded texts for HSK 1–3 with pinyin over each character, tap-to-look-up, English, and questions.
-- **Progress** stays in the browser. No account, no tracking.
+- **Progress** stays in the browser. No account. Visits are counted anonymously with GoatCounter (no cookies).
 
 No native-speaker teacher has reviewed the content yet; Flag buttons collect suspected mistakes locally.
 
