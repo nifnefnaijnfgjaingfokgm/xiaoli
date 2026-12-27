@@ -8,8 +8,9 @@ A free Mandarin Chinese study site. In the legend, a carp that leaps the Dragon 
 - **Tones:** a drill that asks for each word's tones, with audio where the device has a Chinese voice.
 - **Read:** original graded texts for HSK 1–3 with pinyin over each character, tap-to-look-up, English, and questions.
 - **Progress** stays in the browser. No account. Visits are counted anonymously with GoatCounter (no cookies).
+- **Feedback:** a form for ideas, problems and mistakes (`#/feedback`), linked from the footer and from every flag.
 
-No native-speaker teacher has reviewed the content yet; Flag buttons collect suspected mistakes locally.
+No native-speaker teacher has reviewed the content yet; Flag buttons save suspected mistakes in the browser, and the learner can then send them from the Feedback page.
 
 ## Run it
 
@@ -53,6 +54,10 @@ python -I -X utf8 tools/build_words.py path/to/complete.min.json data/words.json
 - **HSK 4 grammar:** 17 new lessons (不但……而且, 既然, 即使, 无论, 只要, 只有, 除非, 于是, 由于, 对于/关于, 甚至, 并不, 简直, 恐怕, 尽管, 不是……而是, 再说).
 - **Reading:** 12 new original texts, three at each level from HSK 1 to HSK 4 (25 in all).
 - **Customize panel and phone header:** see About → Customize; shared with Hydride & Seek through `js/prefs.js`.
+
+## Feedback inbox
+
+`js/feedback.js` sends messages to the `feedback` collection in Firestore (Firebase project `fude-kanji`, shared with Zakodou). The owner reads them in the Firebase console; nobody can read them from a site. Each message holds the type, the text, the page, the version, the time and, if given, an email address. The page and version start with `xiaoli`, which tells the sites apart; the version is the date this copy of the site was published. Firebase loads from Google only when someone presses Send. The Firestore rules allow only these fields, so don't add another without changing the rules first.
 
 ## Pages for search engines
 

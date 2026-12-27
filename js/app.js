@@ -5,6 +5,7 @@ import { createPrefs } from './prefs.js';
 import { record, scoreTones, renderScore, surfaceTones } from './tonecheck.js';
 const prefs = createPrefs({ key: 'xiaoli', site: 'xiaoli', extraKeys: [['Enter', 'Check your answer'], ['P', 'Play the word again (after the answer shows)']] });
 import * as Log from './log.js';
+import * as Feedback from './feedback.js';
 Log.init('xiaoli-log');
 import { esc, colorPy, colorHz, syllables, toneOf, plain, mark, pyMatches, makeDict, segment, addWords, voiceReady, say, hasVoice, loadWriter } from './zh.js';
 
@@ -709,11 +710,12 @@ pages.about = () => {
   <h2>How scheduling works</h2>
   <p>Reviews use FSRS, the scheduler modern Anki uses: each card has a stability (how long until you'd likely forget it) and a difficulty, both updated from your answers. New cards step through 1 and 10 minutes before their first day-long interval.</p>
   <h2>Accuracy</h2>
-  <p>Texts and questions were written for this site; word data comes from the sources below. No native-speaker teacher has reviewed them yet. If something looks wrong, use a <b>Flag</b> button. Flags stay in this browser; copy them below to send in.</p>
-  <div>${S.flags.length ? `<ol>${S.flags.map(f => `<li><b>${esc(f.where)}</b>${f.note ? ': ' + esc(f.note) : ''} <span class="muted">(${esc(f.at)})</span></li>`).join('')}</ol>
-    <div class="row"><button id="copyflags">Copy flags</button><button id="clearflags">Clear flags</button></div>` : '<p class="muted">No flags yet.</p>'}</div>
+  <p>Texts and questions were written for this site; word data comes from the sources below. No native-speaker teacher has reviewed them yet. If something looks wrong, use a <b>Flag</b> button. Flags stay in this browser until you send them with the <a href="#/feedback">Feedback</a> page.</p>
+  <div>${S.flags.length ? `<ol>${S.flags.map((f, i) => `<li><b>${esc(f.where)}</b>${f.note ? ': ' + esc(f.note) : ''} <span class="muted">(${esc(f.at)})</span> <a href="#/feedback" data-sendflag="${i}">Send</a></li>`).join('')}</ol>
+    <div class="row">${S.flags.length > 1 ? '<a class="btn" href="#/feedback" data-sendflag="all">Send all</a>' : ''}<button id="copyflags">Copy flags</button><button id="clearflags">Clear flags</button></div>` : '<p class="muted">No flags yet.</p>'}</div>
   <h2>Your data</h2>
   <p>Progress is saved only in this browser, with no account. Visits are counted anonymously with <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>: no cookies, and nothing that identifies you or what you type. Speech uses your device's own voices.</p>
+  <p>If you send a message from the <a href="#/feedback">Feedback</a> page, it goes to Google Firebase, where only the site's owner can read it. It contains your message, the page you came from, the site's version and your email address if you add one. Nothing is sent to Firebase unless you press Send.</p>
   <p>Moving to another device: export here, then import there. The 🎤 check does two things at once. Tone checking runs entirely on your device: the recording is analyzed in the page and never saved or sent. Syllable checking uses your browser's speech recognition where it exists, which may send audio to the browser maker (Google for Chrome, Apple for Safari).</p>
   <div class="row"><button id="export">Export progress</button><label class="btn">Import progress<input type="file" id="import" accept="application/json" hidden></label><button id="offline">Save the site for offline use</button><button id="wipe">Reset all progress</button></div>
   <p id="datamsg" class="note"></p>
@@ -1118,9 +1120,17 @@ document.addEventListener('click', e => {
   const w = b.closest('.flagwrap');
   w.innerHTML = `<input type="text" placeholder="What looks wrong? (optional)" style="width:16rem"> <button class="link">Save flag</button>`;
   const inp = w.querySelector('input'); inp.focus();
-  const done = () => { S.flags.push({ where: b.dataset.flag.slice(0, 160), note: inp.value.trim().slice(0, 300), at: new Date().toLocaleDateString('en-CA') }); save(); w.innerHTML = '<span class="muted">Flagged, thanks.</span>'; };
+  const done = () => { S.flags.push({ where: b.dataset.flag.slice(0, 160), note: inp.value.trim().slice(0, 300), at: new Date().toLocaleDateString('en-CA') }); save(); w.innerHTML = `<span class="muted">Flagged and saved in this browser. <a href="#/feedback" data-sendflag="${S.flags.length - 1}">Send it to the site's owner</a> now, or later from About.</span>`; };
   w.querySelector('button').onclick = done;
   inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); done(); } };
+});
+
+// ---- feedback ----
+pages.feedback = () => Feedback.page(show).html;
+pages.feedback.after = () => Feedback.page(show).bind(app);
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-sendflag]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  Feedback.pick(a.dataset.sendflag === 'all' ? [...S.flags] : [S.flags[a.dataset.sendflag]].filter(Boolean));
 });
 
 // ---- router ----
@@ -1134,10 +1144,10 @@ async function show() {
   app.innerHTML = await page(args);
   prefs.markNav(a => { const h = a.getAttribute('href').replace(/^#\/?/, '').split('/')[0]; return h === name || (h === 'hsk' && name === 'w'); });
   const titles = { '': '', hsk: 'Words', w: args[0] ? decodeURIComponent(args[0]) : '', review: 'Review', tones: 'Tones', read: args[0] ? texts.find(t => t.id === args[0])?.title : 'Read',
-    grammar: args[0] ? grammar.find(g => g.id === args[0])?.t : 'Grammar', play: 'Play', write: 'Writing practice', placement: 'Placement test', stats: 'Stats', insights: 'Insights', about: 'About' };
+    grammar: args[0] ? grammar.find(g => g.id === args[0])?.t : 'Grammar', play: 'Play', write: 'Writing practice', placement: 'Placement test', stats: 'Stats', insights: 'Insights', about: 'About', feedback: 'Feedback' };
   document.title = (titles[name] ? titles[name] + ' · ' : '') + 'Xiaoli 小鲤';
   if (page.after) await page.after(args);
 }
-addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/placement')) place = null; if (!location.hash.startsWith('#/play/rush') && !rush?.over) rush = null; if (!location.hash.startsWith('#/play/match') && !match?.over) match = null; if (!location.hash.startsWith('#/play/leap') && !leap?.over) leap = null; if (!location.hash.startsWith('#/play/pond') && !pond?.over) pond = null; if (!location.hash.startsWith('#/play/fishing') && !fishing?.over) fishing = null; if (!location.hash.startsWith('#/write')) writeQ = writeQ && { ...writeQ, done: true }; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
+addEventListener('hashchange', e => { Feedback.track(e.oldURL); if (!location.hash.startsWith('#/review')) session = null; if (!location.hash.startsWith('#/placement')) place = null; if (!location.hash.startsWith('#/play/rush') && !rush?.over) rush = null; if (!location.hash.startsWith('#/play/match') && !match?.over) match = null; if (!location.hash.startsWith('#/play/leap') && !leap?.over) leap = null; if (!location.hash.startsWith('#/play/pond') && !pond?.over) pond = null; if (!location.hash.startsWith('#/play/fishing') && !fishing?.over) fishing = null; if (!location.hash.startsWith('#/write')) writeQ = writeQ && { ...writeQ, done: true }; show().then(() => app.focus({ preventScroll: true })); scrollTo(0, 0); });
 Promise.all([loadData(), voiceReady]).then(() => { updateDue(); return show(); }).catch(e => { app.innerHTML = `<p>Couldn't load the word list (${esc(e.message)}).</p>`; });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

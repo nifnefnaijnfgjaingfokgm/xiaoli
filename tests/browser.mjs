@@ -72,6 +72,12 @@ try {
       else console.log(`ok    ${hash} shows the weakness (${shown.trim().slice(0, 80)})`);
     }
     if (errors.length) errors.forEach(e => fail(e)); else console.log('ok    no errors on Insights');
+    // Things to do on the site's own pages.
+    if (SITE_CHECKS.flows) {
+      errors.length = 0;
+      await SITE_CHECKS.flows(page, (cond, what) => cond ? console.log('ok    ' + what) : fail(what));
+      if (errors.length) errors.forEach(e => fail('flows: ' + e)); else console.log('ok    no errors in the flows');
+    }
     await context.close();
   }
   await browser.close();

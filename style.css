@@ -256,3 +256,11 @@ kbd{display:inline-block;min-width:1.7em;text-align:center;padding:.05rem .4rem;
 .tonechart .you{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .tonechart figcaption{font-size:.8rem}
 .micout{font-size:1rem;font-weight:400;line-height:1.45;color:var(--ink)}.micout p{margin:.3rem 0}
+
+/* Feedback */
+.fbform{max-width:40rem}
+.fbform>label:not(.fbtrap){display:block;margin:.8rem 0 .3rem}
+.fbform :is(select,textarea,input){box-sizing:border-box;width:100%;max-width:100%;font:inherit;padding:.55rem .7rem;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.fbform .fbcount{text-align:right;margin:.2rem 0}
+.fbform code{overflow-wrap:anywhere}
+.fbtrap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
